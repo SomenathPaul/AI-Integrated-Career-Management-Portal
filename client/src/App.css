@@ -1,0 +1,56 @@
+.bg-landing {
+  background-image: url("/landing-page/back.gif");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  height: 100vh;
+  width: 100%;
+}
+
+/* Custom scrollbar for elements with class 'scroller' */
+.scroller {
+  scrollbar-width: thin;              /* Firefox */
+  scrollbar-color: #6366f1 #e5e7eb;   /* thumb color, track color (for Firefox) */
+}
+
+/* For Chrome, Edge, and Safari */
+.scroller::-webkit-scrollbar {
+  width: 10px;                        /* Scrollbar width */
+  height: 10px;
+}
+
+.scroller::-webkit-scrollbar-track {
+  background: #e5e7eb;                /* Track background (light gray) */
+  border-radius: 10px;
+}
+
+.scroller::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #6366f1, #8b5cf6); /* Indigo to Violet */
+  border-radius: 10px;
+  border: 2px solid #e5e7eb;          /* Small border for gap effect */
+}
+
+.scroller::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #4f46e5, #7c3aed); /* Darker on hover */
+}
+
+/* AI Logo Gradient Animation */
+@keyframes gradientMove {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.animate-gradient {
+  background-size: 200% 200%;
+  animation: gradientMove 3s ease infinite;
+}
+/* AI Logo Gradient Animation end */
+
+

@@ -1,0 +1,139 @@
+import api from "./api";
+
+export const careerService = {
+  // Check ML service health
+  checkMLHealth: async () => {
+    try {
+      const response = await api.get("/career/health");
+      return response.data.success && response.data.data.ml_service_healthy;
+    } catch (error) {
+      return false;
+    }
+  },
+
+  // Get all available careers
+  getAllCareers: async () => {
+    try {
+      const response = await api.get("/career/list");
+      if (response.data.success) {
+        return { success: true, data: response.data.data };
+      }
+      return { success: false };
+    } catch (error) {
+      return { success: false };
+    }
+  },
+
+  // Get career prediction
+  predictCareer: async (userData) => {
+    try {
+      console.log("Raw userData:", userData); // Debug log
+
+      const requestData = {
+        age: parseInt(userData.age) || 20,
+        gender: userData.gender || "Other",
+        location: userData.location || "Unknown",
+        educationLevel: userData.educationLevel || "Bachelor's",
+        stream: userData.stream || "Science",
+        academicPercentage: parseFloat(
+          userData.academicPercentage || userData.performance || 75
+        ),
+        careerInterest:
+          userData.careerInterest ||
+          userData.careerInterests?.[0] ||
+          "Technology",
+        learningStyle: userData.learningStyle || "Visual",
+        futureGoal: userData.futureGoal || "Career Growth",
+        techDomain:
+          userData.techDomain ||
+          userData.domains?.[0] ||
+          "Software Development",
+        currentSkills:
+          userData.currentSkills ||
+          (userData.skillsHobbies
+            ? userData.skillsHobbies
+                .split(",")
+                .map((skill) => skill.trim())
+                .filter((skill) => skill.length > 0)
+            : []),
+        experienceYears: parseInt(userData.experienceYears) || 0,
+      };
+
+      console.log("Request data being sent:", requestData); // Debug log
+
+      const response = await api.post("/career/predict", requestData);
+      if (response.data.success) {
+        return { success: true, data: response.data.data };
+      }
+      return { success: false, error: response.data.message };
+    } catch (error) {
+      console.error("Career prediction error:", error.response?.data);
+      return {
+        success: false,
+        error: error.response?.data?.message || "Career prediction failed",
+      };
+    }
+  },
+
+  // Get skill gap analysis (with current skills from backend)
+  getSkillGapAnalysis: async (careerName, currentSkills) => {
+    try {
+      const response = await api.post("/career/skill-gap", {
+        careerName,
+        currentSkills,
+      });
+      if (response.data.success) {
+        return { success: true, data: response.data.data };
+      }
+      return { success: false };
+    } catch (error) {
+      return { success: false };
+    }
+  },
+
+  // Get learning resources for skills
+  getLearningResources: async (skills) => {
+    try {
+      const response = await api.post("/career/learning-resources", { skills });
+      if (response.data.success) {
+        return { success: true, data: response.data.data };
+      }
+      return { success: false };
+    } catch (error) {
+      return { success: false };
+    }
+  },
+
+  // Get salary prediction
+  getSalaryPrediction: async (careerName, skillsCount, experienceYears) => {
+    try {
+      const response = await api.post("/career/salary", {
+        careerName,
+        skillsCount,
+        experienceYears,
+      });
+      if (response.data.success) {
+        return { success: true, data: response.data.data };
+      }
+      return { success: false };
+    } catch (error) {
+      return { success: false };
+    }
+  },
+
+  // Get career roadmap visualization
+  getRoadmap: async (careerName, currentSkills) => {
+    try {
+      const response = await api.post("/career/roadmap", {
+        careerName,
+        currentSkills,
+      });
+      if (response.data.success) {
+        return { success: true, data: response.data.data };
+      }
+      return { success: false };
+    } catch (error) {
+      return { success: false };
+    }
+  },
+};

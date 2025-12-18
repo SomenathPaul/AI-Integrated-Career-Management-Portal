@@ -4,6 +4,9 @@ import Step2Education from "../../components/MultiStepForm/EducationalDetailsFor
 import Step3Interest from "../../components/MultiStepForm/InterestsForm";
 import Loader from "../../components/Loader";
 import OnClickButton from "../../components/Button/onClickButton";
+import { careerService } from "../../services/careerService";
+import { profileService } from "../../services/profileService";
+import { authService } from "../../services/authService";
 
 function Signup() {
   const [step, setStep] = useState(0);
@@ -70,11 +73,94 @@ function Signup() {
     }, 1000);
   };
 
-  const handleSubmit = () => {
-    console.log("✅ Final Form Data:", formData);
-    // alert("Form submitted successfully!");
-    // goto dashboard.jsx page
-    window.location.href = "/dashboard";
+  const handleSubmit = async () => {
+    setLoading(true);
+
+    try {
+      console.log("📝 Starting registration process...");
+
+      // Step 1: Register user
+      const registerResult = await authService.register({
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
+      });
+
+      if (!registerResult.success) {
+        alert(registerResult.error);
+        setLoading(false);
+        return;
+      }
+
+      console.log("✅ Registration successful:", registerResult.data);
+
+      // Step 2: Update profile with additional details
+      const profileResult = await profileService.updateProfile({
+        fullName: formData.name,
+        phone: formData.phone,
+        dateOfBirth: null,
+        gender: formData.gender,
+        location: formData.location,
+        bio: formData.description,
+      });
+
+      console.log("✅ Profile updated:", profileResult.success);
+
+      // Step 3: Add initial skills
+      if (formData.skillsHobbies) {
+        const skills = formData.skillsHobbies
+          .split(",")
+          .map((s) => s.trim())
+          .filter((s) => s.length > 0);
+
+        for (const skill of skills.slice(0, 5)) {
+          // Add first 5 skills
+          await skillService.addSkill({
+            skillName: skill,
+            proficiencyLevel: "Beginner",
+            yearsOfExperience: 0,
+          });
+        }
+        console.log("✅ Skills added");
+      }
+
+      // Step 4: Get AI career prediction (CRITICAL)
+      console.log("🤖 Requesting AI career prediction...");
+      const careerResult = await careerService.predictCareer(formData);
+
+      if (careerResult.success) {
+        console.log("🎯 Career Prediction Success:", careerResult.data);
+
+        // Store in localStorage
+        localStorage.setItem(
+          "careerPrediction",
+          JSON.stringify(careerResult.data)
+        );
+
+        // Also store a flag that prediction is done
+        localStorage.setItem("predictionCompleted", "true");
+
+        alert(
+          `✨ AI Analysis Complete! You're a great fit for: ${careerResult.data.topRecommendation?.career_name}`
+        );
+      } else {
+        console.error("❌ Career prediction failed:", careerResult.error);
+        alert(
+          "Profile created but AI prediction is unavailable. You can view it later."
+        );
+      }
+
+      // Step 5: Redirect to dashboard
+      console.log("✅ Registration complete! Redirecting...");
+      setTimeout(() => {
+        window.location.href = "/dashboard";
+      }, 1000);
+    } catch (error) {
+      console.error("❌ Signup error:", error);
+      alert("Signup failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (loading) return <Loader />;
@@ -94,12 +180,16 @@ function Signup() {
           <p className="text-gray-600 mb-6 px-7">
             Join the{" "}
             <span className="font-semibold">
-              AI-Integrated Career Management Portal 
-            </span>, 
-             and unlock your personalized career roadmap, suggestions, and study
-            materials.
+              AI-Integrated Career Management Portal
+            </span>
+            , and unlock your personalized career roadmap, suggestions, and
+            study materials.
           </p>
-          <OnClickButton label="Create Account" bgColor="bg-sky-600" onClick={nextStep}/>
+          <OnClickButton
+            label="Create Account"
+            bgColor="bg-sky-600"
+            onClick={nextStep}
+          />
         </div>
       </div>
     );

@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: career-advisor-backend
+
+  profiles:
+    active: dev
+
+  # Virtual Threads (Java 21 feature)
+  threads:
+    virtual:
+      enabled: true
+
+  # PostgreSQL dialect
+  jpa:
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+server:
+  port: 8080
+  error:
+    include-message: always
+    include-binding-errors: always
+
+# Logging
+logging:
+  level:
+    com.careeradvice: DEBUG
+    org.springframework.security: DEBUG

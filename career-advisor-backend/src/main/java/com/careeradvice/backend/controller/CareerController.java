@@ -6,9 +6,17 @@ import com.careeradvice.backend.model.dto.response.CareerRecommendationResponse;
 import com.careeradvice.backend.service.CareerRecommendationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestTemplate;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Map;
@@ -19,7 +27,14 @@ import java.util.Map;
 @CrossOrigin(origins = "*")
 public class CareerController {
 
+    private static final Logger log = LoggerFactory.getLogger(CareerController.class);
+
     private final CareerRecommendationService careerService;
+
+    @Value("${ml.api.url:http://localhost:5000/api}")
+    private String mlApiUrl;
+
+    private final RestTemplate restTemplate;
 
     @GetMapping("/health")
     public ResponseEntity<ApiResponse<Map<String, Boolean>>> checkMLHealth() {
@@ -40,7 +55,7 @@ public class CareerController {
             @Valid @RequestBody CareerPredictionRequest request,
             Authentication authentication) {
         try {
-            CareerRecommendationResponse recommendation = 
+            CareerRecommendationResponse recommendation =
                 careerService.getCareerRecommendation(request);
             return ResponseEntity.ok(
                 ApiResponse.success("Career prediction successful", recommendation)
@@ -51,49 +66,91 @@ public class CareerController {
         }
     }
 
+
     @PostMapping("/skill-gap")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getSkillGap(
             @RequestBody Map<String, Object> request,
             Authentication authentication) {
-        String careerName = (String) request.get("careerName");
-        List<String> currentSkills = (List<String>) request.get("currentSkills");
-        
-        Map<String, Object> analysis = careerService.getSkillGapAnalysis(careerName, currentSkills);
-        return ResponseEntity.ok(ApiResponse.success(analysis));
+        try {
+            log.info("🎯 Skill-gap request: career={}, skills={}",
+                    request.get("career_name"), request.get("current_skills"));
+
+            String flaskUrl = mlApiUrl + "/skill-gap";
+            log.info("🔗 Forwarding to Flask: {}", flaskUrl);
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Map<String, Object>> entity = new HttpEntity<>(request, headers);
+
+            log.debug("📤 Sending payload: {}", request);
+            ResponseEntity<Map> response = restTemplate.postForEntity(flaskUrl, entity, Map.class);
+
+            log.info("✅ Flask response: status={}, body={}",
+                    response.getStatusCode(), response.getBody());
+            return ResponseEntity.ok(ApiResponse.success(response.getBody()));
+
+        } catch (Exception e) {
+            log.error("❌ Skill-gap ERROR: {}", e.getMessage(), e);  // ✅ FULL STACK TRACE
+            return ResponseEntity.internalServerError()
+                    .body(ApiResponse.error("Skill gap analysis failed: " + e.getMessage()));
+        }
     }
+
 
     @PostMapping("/learning-resources")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getLearningResources(
             @RequestBody Map<String, Object> request,
             Authentication authentication) {
-        List<String> skills = (List<String>) request.get("skills");
-        
-        Map<String, Object> resources = careerService.getLearningResources(skills);
-        return ResponseEntity.ok(ApiResponse.success(resources));
+        try {
+            String flaskUrl = mlApiUrl + "/learning-resources";
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+
+            HttpEntity<Map<String, Object>> entity = new HttpEntity<>(request, headers);
+            ResponseEntity<Map> response = restTemplate.postForEntity(flaskUrl, entity, Map.class);
+
+            return ResponseEntity.ok(ApiResponse.success(response.getBody()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError()
+                    .body(ApiResponse.error("Learning resources failed: " + e.getMessage()));
+        }
     }
 
     @PostMapping("/salary")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getSalaryPrediction(
             @RequestBody Map<String, Object> request,
             Authentication authentication) {
-        String careerName = (String) request.get("careerName");
-        int skillsCount = (int) request.getOrDefault("skillsCount", 0);
-        int experienceYears = (int) request.getOrDefault("experienceYears", 0);
-        
-        Map<String, Object> salary = careerService.getSalaryPrediction(
-            careerName, skillsCount, experienceYears
-        );
-        return ResponseEntity.ok(ApiResponse.success(salary));
+        try {
+            String flaskUrl = mlApiUrl + "/salary-prediction";
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+
+            HttpEntity<Map<String, Object>> entity = new HttpEntity<>(request, headers);
+            ResponseEntity<Map> response = restTemplate.postForEntity(flaskUrl, entity, Map.class);
+
+            return ResponseEntity.ok(ApiResponse.success(response.getBody()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError()
+                    .body(ApiResponse.error("Salary prediction failed: " + e.getMessage()));
+        }
     }
 
     @PostMapping("/roadmap")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getRoadmap(
             @RequestBody Map<String, Object> request,
             Authentication authentication) {
-        String careerName = (String) request.get("careerName");
-        List<String> currentSkills = (List<String>) request.get("currentSkills");
-        
-        Map<String, Object> roadmap = careerService.getRoadmap(careerName, currentSkills);
-        return ResponseEntity.ok(ApiResponse.success(roadmap));
+        try {
+            String flaskUrl = mlApiUrl + "/roadmap-visualization";
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+
+            HttpEntity<Map<String, Object>> entity = new HttpEntity<>(request, headers);
+            ResponseEntity<Map> response = restTemplate.postForEntity(flaskUrl, entity, Map.class);
+
+            return ResponseEntity.ok(ApiResponse.success(response.getBody()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError()
+                    .body(ApiResponse.error("Roadmap generation failed: " + e.getMessage()));
+        }
     }
 }

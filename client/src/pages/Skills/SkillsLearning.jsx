@@ -20,6 +20,9 @@ function SkillsLearning() {
   const [skillGap, setSkillGap] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const CACHE_VERSION = "v2.1";
+  const CACHE_KEY = `careerPrediction_${CACHE_VERSION}`;
+
   // Skill Modal
   const [showSkillModal, setShowSkillModal] = useState(false);
   const [skillForm, setSkillForm] = useState({
@@ -37,25 +40,130 @@ function SkillsLearning() {
     const result = await skillService.getUserSkills();
     if (result.success) {
       setSkills(result.data);
+      const currentSkillHash = result.data
+        .map((s) => s.skillName)
+        .sort()
+        .join(",");
+      const cachedSkillHash = localStorage.getItem("skillsHash") || "";
+      if (cachedSkillHash && currentSkillHash !== cachedSkillHash) {
+        console.log("🔄 SkillsLearning: Skills changed, clearing career cache");
+        localStorage.removeItem(CACHE_KEY);
+      }
     }
     setLoading(false);
   };
 
   const loadCareerData = () => {
-    const prediction = localStorage.getItem("careerPrediction");
+    const prediction = localStorage.getItem(CACHE_KEY);
     if (prediction) {
-      const parsed = JSON.parse(prediction);
-      if (parsed.topRecommendation) {
-        setSelectedCareer(parsed.topRecommendation.career_name);
-        setSkillGap(parsed.topRecommendation.skill_gap_analysis);
+      try {
+        const parsed = JSON.parse(prediction);
+        if (parsed.topRecommendation) {
+          const topCareer = parsed.topRecommendation;
+          const mlCoursesRaw = topCareer.recommended_courses || {};
+          const mlCoursesArray = topCareer.courses || [];
+          const missingSkills =
+            topCareer.skill_gap_analysis?.missing_skills || [];
 
-        // Load learning resources for missing skills
-        if (parsed.topRecommendation.recommended_courses) {
-          setLearningResources(parsed.topRecommendation.recommended_courses);
+          setSelectedCareer(topCareer.career_name);
+
+          // ✅ NOW USE VARIABLES - NO MORE ReferenceError
+          setSkillGap({
+            completion_percentage:
+              topCareer.skill_gap_analysis?.completion_percentage || 0,
+            total_acquired: skills.length,
+            total_required: mlCoursesArray.length + missingSkills.length,
+            missing_skills: missingSkills,
+            status:
+              topCareer.skill_gap_analysis?.status ||
+              "Beginner - Start with fundamentals",
+            skill_priority: {
+              critical: missingSkills.slice(0, 2),
+              important: missingSkills.slice(2, 4),
+              nice_to_have: mlCoursesArray,
+            },
+          });
+
+          console.log("🎯 ML Courses Raw:", mlCoursesRaw);
+          console.log("🎓 ML Courses Array:", mlCoursesArray);
+          console.log("🔧 ML Missing Skills:", missingSkills);
+
+          // ✅ PRIORITY 1: Use ML recommended_courses if populated
+          if (Object.keys(mlCoursesRaw).length > 0) {
+            setLearningResources(mlCoursesRaw);
+          }
+          // ✅ PRIORITY 2: Generate from ML data
+          else if (mlCoursesArray.length > 0 || missingSkills.length > 0) {
+            const generatedCourses = generateCoursesFromMLData(
+              mlCoursesArray,
+              missingSkills,
+              topCareer.career_name
+            );
+            setLearningResources(generatedCourses);
+            console.log(
+              "✅ SkillsLearning: Generated ML courses:",
+              generatedCourses
+            );
+          }
         }
+      } catch (error) {
+        console.error("Failed to parse career prediction:", error);
       }
     }
   };
+
+  // ✅ NEW: Same course generator as AICareerInsights
+  const generateCoursesFromMLData = (
+    coursesArray,
+    missingSkills,
+    careerName
+  ) => {
+    const courses = {};
+
+    if (coursesArray?.length > 0) {
+      coursesArray.forEach((course) => {
+        const searchQuery = encodeURIComponent(`${course} ${careerName}`);
+        courses[course] = [
+          {
+            course: `${course} for ${careerName}`,
+            provider: "Top Universities",
+            platform: "Coursera",
+            duration: "3-6 months",
+            level: "Beginner-Intermediate",
+            link: `https://www.coursera.org/search?query=${searchQuery}`, // ✅ Fixed
+          },
+        ];
+      });
+    }
+
+    if (missingSkills?.length > 0) {
+      missingSkills.forEach((skill) => {
+        if (!courses[skill]) {
+          const searchQuery = encodeURIComponent(`${skill} for ${careerName}`);
+          courses[skill] = [
+            {
+              course: `${
+                skill.charAt(0).toUpperCase() + skill.slice(1)
+              } Fundamentals`,
+              provider: "Industry Experts",
+              platform: "Udemy",
+              duration: "1-2 months",
+              level: "Beginner",
+              link: `https://www.udemy.com/courses/search/?q=${searchQuery}`, // ✅ Fixed
+            },
+          ];
+        }
+      });
+    }
+
+    return courses;
+  };
+
+  useEffect(() => {
+    if (selectedCareer && skills.length > 0) {
+      refreshSkillGap();
+    }
+  }, [skills, selectedCareer]);
 
   const handleAddSkill = async () => {
     if (!skillForm.skillName.trim()) {
@@ -63,45 +171,102 @@ function SkillsLearning() {
       return;
     }
 
-    const result = await skillService.addSkill(skillForm);
-    if (result.success) {
-      setSkills([...skills, result.data]);
-      setSkillForm({
-        skillName: "",
-        proficiencyLevel: "Beginner",
-        yearsOfExperience: 0,
-      });
-      setShowSkillModal(false);
-      alert("Skill added successfully!");
+    try {
+      // ✅ COMPLETE: Add the skill
+      const result = await skillService.addSkill(skillForm);
 
-      // Refresh skill gap analysis
-      refreshSkillGap();
-    } else {
-      alert(result.error);
+      if (result.success) {
+        setSkills([...skills, result.data]);
+        setSkillForm({
+          skillName: "",
+          proficiencyLevel: "Beginner",
+          yearsOfExperience: 0,
+        });
+        setShowSkillModal(false);
+        alert("Skill added successfully!");
+
+        // ✅ Refresh analysis after adding skill
+        setTimeout(() => refreshSkillGap(), 500);
+      } else {
+        alert(result.error || "Failed to add skill");
+      }
+    } catch (error) {
+      console.error("Add skill error:", error);
+      alert("Failed to add skill. Please try again.");
     }
   };
 
   const handleDeleteSkill = async (skillId) => {
     if (window.confirm("Are you sure you want to delete this skill?")) {
-      const result = await skillService.deleteSkill(skillId);
-      if (result.success) {
-        setSkills(skills.filter((skill) => skill.id !== skillId));
-        refreshSkillGap();
+      try {
+        const result = await skillService.deleteSkill(skillId);
+        if (result.success) {
+          setSkills(skills.filter((skill) => skill.id !== skillId));
+          alert("Skill deleted successfully!");
+
+          // ✅ Refresh analysis after deleting skill
+          setTimeout(() => refreshSkillGap(), 500);
+        } else {
+          alert(result.error || "Failed to delete skill");
+        }
+      } catch (error) {
+        console.error("Delete skill error:", error);
+        alert("Failed to delete skill. Please try again.");
       }
     }
   };
 
   const refreshSkillGap = async () => {
-    if (selectedCareer) {
-      const currentSkills = skills.map((s) => s.skillName);
-      const result = await careerService.getSkillGap(
+    if (!selectedCareer) return;
+
+    const currentSkills = skills.map((s) => s.skillName);
+
+    try {
+      const prediction = localStorage.getItem(CACHE_KEY);
+      if (prediction) {
+        const parsed = JSON.parse(prediction);
+        if (parsed.topRecommendation) {
+          const topCareer = parsed.topRecommendation;
+          const mlCoursesArray = topCareer.courses || [];
+          const missingSkills =
+            topCareer.skill_gap_analysis?.missing_skills || [];
+
+          console.log("🎓 Refresh: ML Courses:", mlCoursesArray);
+          console.log("🔧 Refresh: ML Missing Skills:", missingSkills);
+
+          // ✅ Generate COMPLETE skill gap from ML data
+          const mlSkillGap = {
+            completion_percentage:
+              topCareer.skill_gap_analysis?.completion_percentage || 0,
+            total_acquired: currentSkills.length,
+            total_required: mlCoursesArray.length + missingSkills.length,
+            missing_skills: missingSkills,
+            status:
+              topCareer.skill_gap_analysis?.status ||
+              "Beginner - Start with fundamentals",
+            skill_priority: {
+              critical: missingSkills.slice(0, 2), // Top 2 most critical
+              important: missingSkills.slice(2, 4),
+              nice_to_have: mlCoursesArray, // Courses as "nice to have"
+            },
+          };
+
+          setSkillGap(mlSkillGap);
+          console.log("✅ ML-powered Skill Gap:", mlSkillGap);
+          return; // Skip API call - ML data is better
+        }
+      }
+
+      // ✅ FALLBACK: API call only if no ML data
+      const skillGapResult = await careerService.getSkillGapAnalysis(
         selectedCareer,
         currentSkills
       );
-      if (result.success) {
-        setSkillGap(result.data.skill_gap_analysis);
-        setLearningResources(result.data.learning_resources || {});
+      if (skillGapResult.success) {
+        setSkillGap(skillGapResult.data);
       }
+    } catch (error) {
+      console.error("Skill gap refresh failed:", error);
     }
   };
 
@@ -144,6 +309,15 @@ function SkillsLearning() {
           <p className="text-gray-600">
             Manage your skills and explore learning opportunities
           </p>
+
+          {selectedCareer && (
+            <button
+              onClick={refreshSkillGap}
+              className="mt-2 bg-purple-500 text-white px-6 py-2 rounded-lg hover:bg-purple-600 font-semibold flex items-center gap-2"
+            >
+              🔄 Refresh Analysis ({skills.length} skills)
+            </button>
+          )}
         </div>
 
         {/* Tabs */}
@@ -259,144 +433,225 @@ function SkillsLearning() {
           </div>
         )}
 
-        {/* Skill Gap Tab */}
+        {/* Skill Gap Tab - PERFECT 2x2 GRID */}
+        {/* Skill Gap Tab - ELEGANT INTERACTIVE DESIGN */}
         {activeTab === "skill-gap" && (
-          <div>
-            <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
-              <h2 className="text-2xl font-bold text-gray-800 mb-4">
-                Skill Gap Analysis for {selectedCareer}
-              </h2>
-
-              {skillGap ? (
+          <div className="space-y-8">
+            {/* HEADER WITH PROGRESS */}
+            <div className="bg-gradient-to-r from-purple-500 to-pink-500 text-white p-8 rounded-3xl shadow-2xl">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
                 <div>
-                  {/* Progress Bar */}
-                  <div className="mb-6">
-                    <div className="flex justify-between mb-2">
-                      <span className="text-sm font-semibold">
-                        Skill Completion
-                      </span>
-                      <span className="text-sm font-bold text-purple-600">
-                        {skillGap.completion_percentage}%
+                  <h2 className="text-3xl font-bold mb-2">
+                    Skill Gap Analysis
+                  </h2>
+                  <p className="text-purple-100 text-lg opacity-90">
+                    for <span className="font-semibold">{selectedCareer}</span>
+                  </p>
+                </div>
+                <div className="flex flex-col items-center">
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-2xl font-bold">
+                      {skillGap?.completion_percentage || 0}%
+                    </span>
+                    <div className="w-4 h-4 bg-white/20 rounded-full animate-ping"></div>
+                  </div>
+                  <div className="w-32 bg-white/20 rounded-full h-2">
+                    <div
+                      className="bg-white h-2 rounded-full shadow-lg transition-all duration-1000"
+                      style={{
+                        width: `${skillGap?.completion_percentage || 0}%`,
+                      }}
+                    />
+                  </div>
+                  <p className="text-xs uppercase tracking-wide mt-1 opacity-90">
+                    {skillGap?.status || "Beginner"}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {skillGap ? (
+              <>
+                {/* STATS RADIAL DISPLAY */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="group relative bg-gradient-to-br from-emerald-400/10 to-emerald-500/20 border-2 border-emerald-200/50 backdrop-blur-sm rounded-2xl p-6 text-center hover:shadow-2xl hover:scale-[1.02] transition-all cursor-pointer">
+                    <div className="w-20 h-20 bg-emerald-500/20 rounded-full mx-auto mb-4 flex items-center justify-center group-hover:bg-emerald-500/30 transition-all">
+                      <span className="text-2xl font-bold text-emerald-600">
+                        {skillGap.total_acquired}
                       </span>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-4">
-                      <div
-                        className="bg-gradient-to-r from-purple-500 to-pink-500 h-4 rounded-full transition-all duration-500"
-                        style={{
-                          width: `${skillGap.completion_percentage}%`,
-                        }}
-                      ></div>
-                    </div>
-                    <p className="text-sm text-gray-600 mt-2">
-                      {skillGap.status}
+                    <h3 className="text-xl font-bold text-emerald-800 mb-1">
+                      Acquired
+                    </h3>
+                    <p className="text-emerald-700 text-sm opacity-90">
+                      Skills Mastered
                     </p>
                   </div>
 
-                  {/* Stats */}
-                  <div className="grid grid-cols-3 gap-4 mb-6">
-                    <div className="bg-green-50 rounded-lg p-4 text-center">
-                      <p className="text-3xl font-bold text-green-600">
-                        {skillGap.total_acquired}
-                      </p>
-                      <p className="text-sm text-gray-600">Skills Acquired</p>
-                    </div>
-                    <div className="bg-red-50 rounded-lg p-4 text-center">
-                      <p className="text-3xl font-bold text-red-600">
+                  <div className="group relative bg-gradient-to-br from-red-400/10 to-red-500/20 border-2 border-red-200/50 backdrop-blur-sm rounded-2xl p-6 text-center hover:shadow-2xl hover:scale-[1.02] transition-all cursor-pointer">
+                    <div className="w-20 h-20 bg-red-500/20 rounded-full mx-auto mb-4 flex items-center justify-center group-hover:bg-red-500/30 transition-all">
+                      <span className="text-2xl font-bold text-red-600">
                         {skillGap.missing_skills?.length || 0}
-                      </p>
-                      <p className="text-sm text-gray-600">Skills Needed</p>
+                      </span>
                     </div>
-                    <div className="bg-blue-50 rounded-lg p-4 text-center">
-                      <p className="text-3xl font-bold text-blue-600">
-                        {skillGap.total_required}
-                      </p>
-                      <p className="text-sm text-gray-600">Total Required</p>
-                    </div>
+                    <h3 className="text-xl font-bold text-red-800 mb-1">
+                      Needed
+                    </h3>
+                    <p className="text-red-700 text-sm opacity-90">
+                      Priority Skills
+                    </p>
                   </div>
 
-                  {/* Skills by Priority */}
-                  {skillGap.skill_priority && (
-                    <div className="space-y-6">
-                      {/* Critical Skills */}
-                      {skillGap.skill_priority.critical?.length > 0 && (
-                        <div>
-                          <h3 className="text-lg font-bold text-red-600 mb-3">
-                            🔴 Critical Skills (Learn First)
-                          </h3>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {skillGap.skill_priority.critical.map(
-                              (skill, idx) => (
-                                <div
-                                  key={idx}
-                                  className="border-2 border-red-300 rounded-lg p-4 bg-red-50"
-                                >
-                                  <p className="font-semibold text-gray-800">
-                                    {skill}
-                                  </p>
-                                </div>
-                              )
-                            )}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Important Skills */}
-                      {skillGap.skill_priority.important?.length > 0 && (
-                        <div>
-                          <h3 className="text-lg font-bold text-yellow-600 mb-3">
-                            🟡 Important Skills
-                          </h3>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {skillGap.skill_priority.important.map(
-                              (skill, idx) => (
-                                <div
-                                  key={idx}
-                                  className="border-2 border-yellow-300 rounded-lg p-4 bg-yellow-50"
-                                >
-                                  <p className="font-semibold text-gray-800">
-                                    {skill}
-                                  </p>
-                                </div>
-                              )
-                            )}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Nice to Have */}
-                      {skillGap.skill_priority.nice_to_have?.length > 0 && (
-                        <div>
-                          <h3 className="text-lg font-bold text-green-600 mb-3">
-                            🟢 Nice to Have
-                          </h3>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {skillGap.skill_priority.nice_to_have.map(
-                              (skill, idx) => (
-                                <div
-                                  key={idx}
-                                  className="border-2 border-green-300 rounded-lg p-4 bg-green-50"
-                                >
-                                  <p className="font-semibold text-gray-800">
-                                    {skill}
-                                  </p>
-                                </div>
-                              )
-                            )}
-                          </div>
-                        </div>
-                      )}
+                  <div className="group relative bg-gradient-to-br from-blue-400/10 to-blue-500/20 border-2 border-blue-200/50 backdrop-blur-sm rounded-2xl p-6 text-center hover:shadow-2xl hover:scale-[1.02] transition-all cursor-pointer">
+                    <div className="w-20 h-20 bg-blue-500/20 rounded-full mx-auto mb-4 flex items-center justify-center group-hover:bg-blue-500/30 transition-all">
+                      <span className="text-2xl font-bold text-blue-600">
+                        {skillGap.total_required}
+                      </span>
                     </div>
-                  )}
+                    <h3 className="text-xl font-bold text-blue-800 mb-1">
+                      Total
+                    </h3>
+                    <p className="text-blue-700 text-sm opacity-90">
+                      Required Skills
+                    </p>
+                  </div>
                 </div>
-              ) : (
-                <p className="text-gray-600 text-center py-8">
-                  Complete the career assessment to see your skill gap analysis
+
+                {/* INTERACTIVE SKILLS CAROUSEL */}
+                {skillGap.skill_priority && (
+                  <div className="space-y-8">
+                    {/* CRITICAL SKILLS */}
+                    {skillGap.skill_priority.critical?.length > 0 && (
+                      <div className="group">
+                        <div className="flex items-center gap-3 mb-6 p-4 bg-gradient-to-r from-red-500/10 to-red-600/10 border border-red-200/50 rounded-2xl">
+                          <div className="w-12 h-12 bg-red-500 rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                            <span className="text-2xl font-bold text-white">
+                              🔴
+                            </span>
+                          </div>
+                          <div>
+                            <h3 className="text-2xl font-bold text-red-800 mb-1">
+                              Critical Skills{" "}
+                              <span className="text-lg text-red-600">
+                                ({skillGap.skill_priority.critical.length})
+                              </span>
+                            </h3>
+                            <p className="text-red-700 opacity-90">
+                              Learn these FIRST for immediate impact
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                          {skillGap.skill_priority.critical.map(
+                            (skill, idx) => (
+                              <div
+                                key={idx}
+                                className="group relative bg-gradient-to-br from-red-50 to-red-100 border-2 border-red-200 hover:border-red-400 rounded-2xl p-6 hover:shadow-xl hover:-translate-y-2 transition-all cursor-pointer overflow-hidden"
+                              >
+                                <div className="absolute inset-0 bg-gradient-to-r from-red-500/5 to-red-600/5 -skew-x-3 transform -translate-x-4 group-hover:translate-x-0 transition-transform duration-500"></div>
+                                <div className="relative z-10">
+                                  <div className="w-12 h-12 bg-red-500/10 rounded-xl flex items-center justify-center mb-4 group-hover:bg-red-500/20 transition-all mx-auto">
+                                    <span className="text-xl font-bold text-red-600">
+                                      #{idx + 1}
+                                    </span>
+                                  </div>
+                                  <h4 className="font-bold text-lg text-gray-800 mb-2 text-center leading-tight">
+                                    {skill}
+                                  </h4>
+                                  <div className="flex items-center justify-center gap-2 text-xs text-red-700 mb-3">
+                                    <div className="w-3 h-3 bg-red-400 rounded-full animate-pulse"></div>
+                                    <span>High Priority</span>
+                                  </div>
+                                  <button className="w-full bg-red-500 hover:bg-red-600 text-white py-2 px-4 rounded-xl font-semibold text-sm shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all">
+                                    Start Learning →
+                                  </button>
+                                </div>
+                              </div>
+                            )
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* IMPORTANT & NICE TO HAVE - COLLAPSED */}
+                    {[
+                      ...(skillGap.skill_priority.important || []),
+                      ...(skillGap.skill_priority.nice_to_have || []),
+                    ].length > 0 && (
+                      <div className="bg-gradient-to-r from-yellow-500/5 via-green-500/5 to-blue-500/5 border border-gradient-to-r from-yellow-200/30 to-green-200/30 rounded-3xl p-8 backdrop-blur-sm">
+                        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-8">
+                          <div className="flex items-center gap-4">
+                            <div className="w-3 h-3 bg-gradient-to-r from-yellow-400 to-green-400 rounded-full animate-pulse"></div>
+                            <div>
+                              <h3 className="text-xl font-bold text-gray-800">
+                                Other Priority Skills
+                              </h3>
+                              <p className="text-gray-600 text-sm">
+                                Important & Nice to Have
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap gap-2 text-sm">
+                            <span className="px-4 py-2 bg-yellow-100 text-yellow-800 rounded-full font-semibold">
+                              {skillGap.skill_priority.important?.length || 0}{" "}
+                              Important
+                            </span>
+                            <span className="px-4 py-2 bg-green-100 text-green-800 rounded-full font-semibold">
+                              {skillGap.skill_priority.nice_to_have?.length ||
+                                0}{" "}
+                              Nice to Have
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                          {[
+                            ...(skillGap.skill_priority.important || []),
+                            ...(skillGap.skill_priority.nice_to_have || []),
+                          ].map((skill, idx) => (
+                            <div
+                              key={idx}
+                              className="group bg-white/70 border border-gray-200/50 backdrop-blur-sm rounded-xl p-4 hover:shadow-lg hover:border-purple-300 hover:bg-white hover:scale-105 transition-all cursor-pointer h-28 flex flex-col items-center justify-center text-center"
+                            >
+                              <div className="w-10 h-10 bg-gradient-to-r from-yellow-400 to-green-400 rounded-lg flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+                                <span className="text-white text-xs font-bold">
+                                  ★
+                                </span>
+                              </div>
+                              <p className="font-semibold text-sm text-gray-800 leading-tight line-clamp-2 px-2">
+                                {skill}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div
+                className="bg-gradient-to-br from-gray-50 to-gray-100 border-2 border-dashed border-gray-300 rounded-3xl p-16 text-center hover:shadow-lg transition-all group cursor-pointer"
+                onClick={refreshSkillGap}
+              >
+                <FaGraduationCap className="text-7xl text-gray-400 mx-auto mb-6 group-hover:text-purple-500 transition-all transform group-hover:scale-110" />
+                <h3 className="text-2xl font-bold text-gray-700 mb-3 group-hover:text-purple-600 transition-all">
+                  No Skill Analysis
+                </h3>
+                <p className="text-gray-500 text-lg mb-6 max-w-md mx-auto">
+                  Complete your career assessment to unlock personalized skill
+                  gap analysis
                 </p>
-              )}
-            </div>
+                <button className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-8 py-4 rounded-2xl font-bold text-lg shadow-xl hover:shadow-2xl hover:from-purple-600 hover:scale-105 transform transition-all">
+                  🔄 Refresh Analysis
+                </button>
+              </div>
+            )}
           </div>
         )}
 
+        {/* Courses Tab */}
         {/* Courses Tab */}
         {activeTab === "courses" && (
           <div>
@@ -416,63 +671,71 @@ function SkillsLearning() {
                 </p>
               </div>
             ) : (
-              <div className="space-y-8">
-                {Object.entries(learningResources).map(
-                  ([skill, courses], idx) => (
-                    <div
-                      key={idx}
-                      className="bg-white rounded-lg shadow-lg p-6"
-                    >
-                      <h3 className="text-xl font-bold text-gray-800 mb-4">
-                        📖 {skill}
+              <div className="space-y-6">
+                {/* TOTAL COURSES COUNTER */}
+                <div className="bg-gradient-to-r from-purple-500 to-pink-500 text-white p-6 rounded-xl">
+                  <div className="flex items-center gap-3">
+                    <FaGraduationCap className="text-2xl" />
+                    <div>
+                      <h3 className="text-xl font-bold">
+                        {Object.values(learningResources).flat().length} Courses
+                        Available
                       </h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {courses.map((course, courseIdx) => (
-                          <div
-                            key={courseIdx}
-                            className="border rounded-lg p-5 hover:shadow-md transition"
-                          >
-                            <div className="flex items-start justify-between mb-3">
-                              <div className="flex-1">
-                                <h4 className="font-bold text-lg text-gray-800 mb-1">
-                                  {course.course}
-                                </h4>
-                                <p className="text-sm text-gray-600">
-                                  by {course.provider}
-                                </p>
-                              </div>
-                              <span className="bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-xs font-semibold">
-                                {course.platform}
-                              </span>
-                            </div>
-
-                            <div className="space-y-2 mb-4">
-                              <div className="flex items-center gap-2 text-sm text-gray-600">
-                                <FaClock />
-                                <span>Duration: {course.duration}</span>
-                              </div>
-                              <div className="flex items-center gap-2 text-sm text-gray-600">
-                                <FaGraduationCap />
-                                <span>Level: {course.level}</span>
-                              </div>
-                            </div>
-
-                            {course.link && (
-                              <a
-                                href={course.link}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="block w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white text-center py-2 rounded-lg hover:from-purple-600 hover:to-pink-600 transition"
-                              >
-                                View Course →
-                              </a>
-                            )}
-                          </div>
-                        ))}
-                      </div>
+                      <p className="text-purple-100 text-sm">
+                        AI Recommended for {selectedCareer}
+                      </p>
                     </div>
-                  )
-                )}
+                  </div>
+                </div>
+
+                {/* ✅ FIXED 2x2 GRID - WORKING LINKS */}
+                <div className="grid grid-cols-2 gap-4 h-[500px] overflow-y-auto p-4 bg-gradient-to-br from-blue-50/50 to-indigo-50/50 rounded-2xl">
+                  {Object.values(learningResources)
+                    .flat()
+                    .map((course, idx) => (
+                      <a
+                        key={idx}
+                        href={course.link}
+                        target="_blank"
+                        rel="noopener noreferrer" // ✅ Security + popup fix [web:15]
+                        className="group bg-white border-2 border-gray-100 rounded-xl p-4 hover:shadow-xl hover:border-purple-400 hover:scale-[1.02] transition-all h-[240px] flex flex-col justify-between shadow-sm no-underline block"
+                      >
+                        {/* Course Header */}
+                        <div className="mb-3">
+                          <h4 className="font-bold text-sm text-gray-800 group-hover:text-purple-800 transition line-clamp-2 leading-tight">
+                            {course.course}
+                          </h4>
+                          <p className="text-xs text-gray-500 mt-1">
+                            by {course.provider}
+                          </p>
+                        </div>
+
+                        {/* Platform Badge */}
+                        <span className="bg-gradient-to-r from-purple-100 to-pink-100 text-purple-800 px-3 py-1 rounded-full text-xs font-semibold self-start mb-3">
+                          {course.platform}
+                        </span>
+
+                        {/* Course Details */}
+                        <div className="space-y-1 text-xs text-gray-600 flex-grow">
+                          <div className="flex items-center gap-1">
+                            <FaClock className="text-xs" />
+                            <span>{course.duration}</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <FaGraduationCap className="text-xs" />
+                            <span>{course.level}</span>
+                          </div>
+                        </div>
+
+                        {/* CTA Button */}
+                        <div className="mt-auto pt-2">
+                          <div className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white text-center py-3 rounded-lg font-semibold text-xs shadow-lg hover:shadow-xl hover:from-purple-600 transition-all">
+                            🚀 Start Learning
+                          </div>
+                        </div>
+                      </a>
+                    ))}
+                </div>
               </div>
             )}
           </div>

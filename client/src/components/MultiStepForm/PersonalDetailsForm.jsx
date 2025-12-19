@@ -5,7 +5,6 @@ import CustomDropdown from "../CustomDropdown";
 function PersonalDetailsForm({ nextStep, handleChange, formData }) {
   return (
     <div className="bg-white shadow-lg rounded-xl p-8 w-[90%] max-w-lg items-center flex flex-col">
-      {/* image */}
       <img
         src="./data-pass-person.gif"
         alt="Logo"
@@ -53,6 +52,7 @@ function PersonalDetailsForm({ nextStep, handleChange, formData }) {
           type="password"
           name="password"
           placeholder="Enter password"
+          value={formData.password}
           onChange={handleChange}
           className="border p-2 rounded w-full focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-300"
         />
@@ -61,6 +61,7 @@ function PersonalDetailsForm({ nextStep, handleChange, formData }) {
           type="password"
           name="confirmPassword"
           placeholder="Confirm password"
+          value={formData.confirmPassword}
           onChange={handleChange}
           className="border p-2 rounded w-full focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-300"
         />
@@ -69,23 +70,27 @@ function PersonalDetailsForm({ nextStep, handleChange, formData }) {
           type="number"
           name="age"
           placeholder="Enter your age"
+          value={formData.age}
           min="10"
           max="100"
           onChange={handleChange}
           className="border p-2 rounded w-full focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-300"
         />
 
-        {/* ✅ Custom Dropdown instead of <select> */}
+        {/* ✅ FIXED: Add name and value props */}
         <CustomDropdown
+          name="gender"
           label="Gender"
-          options={["Male", "Female", "Other / Prefer not to say"]}
+          options={["Male", "Female", "Other"]}
           onChange={handleChange}
+          value={formData.gender}
         />
 
         <input
           type="text"
           name="location"
           placeholder="Enter your city/state"
+          value={formData.location}
           onChange={handleChange}
           className="border p-2 rounded w-full focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-300"
         />

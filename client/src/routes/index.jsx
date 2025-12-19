@@ -17,6 +17,7 @@ import Mentorship from "../pages/Mentorship/Mentorship.jsx";
 import ResumeBuilder from "../pages/Resume/ResumeBuilder.jsx";
 import AICareerInsights from "../pages/AIInsights/AICareerInsights.jsx";
 import MLDebug from "../pages/Debug/MLDebug.jsx";
+import AlternativeCareerDetails from "../pages/AIInsights/AlternativeCareerDetails.jsx";
 
 export default function AppRoutes() {
   return (
@@ -95,6 +96,15 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute>
             <AICareerInsights />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/alternative-career-details"
+        element={
+          <ProtectedRoute>
+            <AlternativeCareerDetails />
           </ProtectedRoute>
         }
       />

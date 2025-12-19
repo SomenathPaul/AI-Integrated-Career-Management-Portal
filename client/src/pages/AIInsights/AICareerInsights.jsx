@@ -9,6 +9,8 @@ import {
   FaLightbulb,
   FaRoad,
   FaMoneyBillWave,
+  FaClock,
+  FaGraduationCap,
 } from "react-icons/fa";
 
 function AICareerInsights() {
@@ -22,12 +24,29 @@ function AICareerInsights() {
   const [skills, setSkills] = useState([]);
   const [selectedCareer, setSelectedCareer] = useState(null);
 
+  const CACHE_VERSION = "v2.1"; // Bump this when skills change
+  const CACHE_KEY = `careerPrediction_${CACHE_VERSION}`;
+
   useEffect(() => {
     loadAIInsights();
   }, []);
 
   const loadAIInsights = async () => {
     setLoading(true);
+
+    const skillsResult = await skillService.getUserSkills();
+    const currentSkillHash = skillsResult.data
+      ?.map((s) => s.skillName)
+      .sort()
+      .join(",");
+    const cachedSkillsHash = localStorage.getItem("skillsHash");
+
+    // ✅ CLEAR CACHE if skills changed
+    if (cachedSkillsHash !== currentSkillHash) {
+      console.log("🔄 Skills changed! Clearing career cache...");
+      localStorage.removeItem(CACHE_KEY);
+      localStorage.removeItem("skillsHash");
+    }
 
     // Check ML service health
     const healthy = await careerService.checkMLHealth();
@@ -38,55 +57,60 @@ function AICareerInsights() {
       return;
     }
 
-    // Load user skills
-    const skillsResult = await skillService.getUserSkills();
+    let currentSkillNames = [];
     if (skillsResult.success) {
       setSkills(skillsResult.data);
+      currentSkillNames = skillsResult.data.map((s) => s.skillName);
+      console.log("📊 Loaded user skills:", currentSkillNames);
     }
 
     // Load career prediction from localStorage
-    const prediction = localStorage.getItem("careerPrediction");
+    const prediction = localStorage.getItem(CACHE_KEY);
     if (prediction) {
       const parsedPrediction = JSON.parse(prediction);
       setCareerPrediction(parsedPrediction);
+      console.log("🔍 FULL ML Response:", parsedPrediction);
 
-      if (parsedPrediction.topRecommendation) {
-        const topCareer = parsedPrediction.topRecommendation;
+      const topCareer = parsedPrediction.topRecommendation;
+      if (topCareer) {
         setSelectedCareer(topCareer.career_name);
 
-        // Load skill gap analysis
-        if (topCareer.skill_gap_analysis) {
-          setSkillGapAnalysis(topCareer.skill_gap_analysis);
+        // ✅ SAFE RECALCULATION:
+        console.log(
+          "🔄 Recalculating skill gap with current skills",
+          currentSkillNames
+        );
+        const skillGapResult = await careerService.getSkillGapAnalysis(
+          topCareer.career_name,
+          currentSkillNames
+        );
 
-          // Load learning resources for missing skills
-          if (topCareer.skill_gap_analysis.missing_skills?.length > 0) {
+        if (skillGapResult.success && skillGapResult.data?.skill_gap_analysis) {
+          const updatedSkillGap = skillGapResult.data.skill_gap_analysis;
+          setSkillGapAnalysis(updatedSkillGap);
+          console.log("✅ Updated skill gap:", updatedSkillGap);
+
+          const missingSkills = updatedSkillGap.missing_skills || [];
+          if (missingSkills.length > 0) {
             const resourcesResult = await careerService.getLearningResources(
-              topCareer.skill_gap_analysis.missing_skills.slice(0, 5)
+              missingSkills.slice(0, 5)
             );
             if (resourcesResult.success) {
               setLearningResources(resourcesResult.data);
             }
+          } else {
+            setLearningResources(null);
           }
+        } else {
+          // Fallback
+          setSkillGapAnalysis(topCareer.skill_gap_analysis || {});
         }
 
-        // Load salary prediction
-        const salaryResult = await careerService.getSalaryPrediction(
-          topCareer.career_name,
-          skillsResult.data?.length || 0,
-          0
-        );
-        if (salaryResult.success) {
-          setSalaryInsights(salaryResult.data);
-        }
-
-        // Load career roadmap
-        const currentSkills = skillsResult.data?.map((s) => s.skillName) || [];
-        const roadmapResult = await careerService.getRoadmap(
-          topCareer.career_name,
-          currentSkills
-        );
-        if (roadmapResult.success) {
-          setRoadmap(roadmapResult.data);
+        // Roadmap (always safe)
+        if (topCareer.roadmapvisualization?.nodes?.length > 0) {
+          console.log(
+            `🗺️ ML Roadmap found: ${topCareer.roadmapvisualization.nodes.length} nodes`
+          );
         }
       }
     }
@@ -94,42 +118,114 @@ function AICareerInsights() {
     setLoading(false);
   };
 
+  // ✅ NEW: Smart course generator from ML data (ADD THIS)
+  const generateCoursesFromMLData = (
+    coursesArray,
+    missingSkills,
+    careerName
+  ) => {
+    const courses = {};
+
+    // Map ML courses array to structured format
+    if (coursesArray?.length > 0) {
+      coursesArray.forEach((course) => {
+        courses[course] = [
+          {
+            course: `${course} for ${careerName}`,
+            provider: "Top Universities",
+            platform: "Coursera/Udemy",
+            duration: "3-6 months",
+            level: "Beginner-Intermediate",
+            link: `https://www.coursera.org/search?query=${encodeURIComponent(
+              course
+            )}`,
+          },
+        ];
+      });
+    }
+
+    // Generate courses for missing skills
+    if (missingSkills?.length > 0) {
+      missingSkills.forEach((skill) => {
+        if (!courses[skill]) {
+          courses[skill] = [
+            {
+              course: `${
+                skill.charAt(0).toUpperCase() + skill.slice(1)
+              } Fundamentals`,
+              provider: "Industry Experts",
+              platform: "Udemy/Coursera",
+              duration: "1-2 months",
+              level: "Beginner",
+              link: `https://www.udemy.com/courses/search/?q=${encodeURIComponent(
+                skill
+              )}`,
+            },
+          ];
+        }
+      });
+    }
+
+    return courses;
+  };
+
+  // Replace entire handleRefreshAnalysis function (lines ~170-200)
   const handleRefreshAnalysis = async () => {
-    if (!selectedCareer) return;
+    if (!selectedCareer) {
+      alert("Please wait for initial analysis to complete");
+      return;
+    }
+
+    localStorage.removeItem(CACHE_KEY);
+    console.log("🗑️ Cache cleared for fresh analysis");
 
     setLoading(true);
-    const currentSkills = skills.map((s) => s.skillName);
 
-    // Refresh skill gap
-    const skillGapResult = await careerService.getSkillGapAnalysis(
-      selectedCareer,
-      currentSkills
-    );
-    if (skillGapResult.success) {
-      setSkillGapAnalysis(skillGapResult.data.skill_gap_analysis);
+    try {
+      const currentSkills = (skills || []).map((s) => s.skillName || "");
+      console.log("🔄 Refreshing with skills:", currentSkills);
+
+      // Skill gap (SAFE)
+      const skillGapResult = await careerService.getSkillGapAnalysis(
+        selectedCareer,
+        currentSkills
+      );
+      if (skillGapResult.success && skillGapResult.data?.skill_gap_analysis) {
+        setSkillGapAnalysis(skillGapResult.data.skill_gap_analysis);
+
+        // SAFE missing skills (LINE 181)
+        const missingSkills =
+          skillGapResult.data.skill_gap_analysis.missing_skills || [];
+        if (missingSkills.length > 0) {
+          const resourcesResult = await careerService.getLearningResources(
+            missingSkills.slice(0, 5)
+          );
+          if (resourcesResult.success)
+            setLearningResources(resourcesResult.data);
+        } else {
+          setLearningResources(null);
+        }
+      }
+
+      // Salary & Roadmap (safe fallbacks)
+      const salaryResult = await careerService.getSalaryPrediction(
+        selectedCareer,
+        currentSkills.length,
+        0
+      );
+      if (salaryResult.success) setSalaryInsights(salaryResult.data);
+
+      const roadmapResult = await careerService.getRoadmap(
+        selectedCareer,
+        currentSkills
+      );
+      if (roadmapResult.success) setRoadmap(roadmapResult.data);
+    } catch (error) {
+      console.error("Refresh failed:", error);
+    } finally {
+      setLoading(false);
+      alert("✅ Analysis refreshed!");
     }
-
-    // Refresh salary
-    const salaryResult = await careerService.getSalaryPrediction(
-      selectedCareer,
-      skills.length,
-      0
-    );
-    if (salaryResult.success) {
-      setSalaryInsights(salaryResult.data);
-    }
-
-    // Refresh roadmap
-    const roadmapResult = await careerService.getRoadmap(
-      selectedCareer,
-      currentSkills
-    );
-    if (roadmapResult.success) {
-      setRoadmap(roadmapResult.data);
-    }
-
-    setLoading(false);
-    alert("AI analysis refreshed successfully!");
   };
 
   if (loading) {
@@ -498,133 +594,289 @@ function AICareerInsights() {
         )}
 
         {/* Career Roadmap */}
-        {roadmap && (
-          <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
-            <div className="flex items-center gap-3 mb-4">
-              <FaRoad className="text-3xl text-purple-600" />
-              <h2 className="text-2xl font-bold text-gray-800">
-                AI-Generated Career Roadmap
-              </h2>
+        {careerPrediction.topRecommendation.roadmap_visualization?.nodes
+          ?.length > 0 ? (
+          <div className="bg-white/90 backdrop-blur-xl border border-white/70 rounded-3xl shadow-2xl p-8 mb-8">
+            {/* Header */}
+            <div className="flex items-center gap-4 mb-8">
+              <div className="w-12 h-12 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-xl">
+                <FaRoad className="text-2xl text-white" />
+              </div>
+              <div>
+                <h2 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
+                  Career Roadmap
+                </h2>
+                <p className="text-lg text-gray-600 font-medium">
+                  {
+                    careerPrediction.topRecommendation.roadmap_visualization
+                      .nodes.length
+                  }{" "}
+                  steps to{" "}
+                  <span className="font-bold text-indigo-600">
+                    {careerPrediction.topRecommendation.career_name}
+                  </span>
+                </p>
+              </div>
             </div>
 
-            {roadmap.milestones && (
+            {/* Timeline Container */}
+            <div className="relative">
+              {/* Vertical Timeline Line */}
+              <div className="absolute left-6 top-0 bottom-0 w-0.5 bg-gradient-to-b from-indigo-400 via-purple-400 to-emerald-400 rounded-full shadow-lg"></div>
+
+              {/* Timeline Steps */}
               <div className="space-y-6">
-                {roadmap.milestones.map((milestone, idx) => (
-                  <div
-                    key={idx}
-                    className="relative pl-8 pb-8 border-l-4 border-purple-300 last:border-0"
-                  >
-                    {/* Timeline dot */}
-                    <div className="absolute left-0 top-0 transform -translate-x-1/2 w-6 h-6 bg-purple-500 rounded-full border-4 border-white"></div>
+                {careerPrediction.topRecommendation.roadmap_visualization.nodes.map(
+                  (node, idx) => {
+                    const isStart = node.type === "start";
+                    const isPhase = node.type === "phase";
+                    const isMilestone = node.type === "milestone";
+                    const isGoal = node.type === "goal";
 
-                    <div className="bg-purple-50 rounded-lg p-4">
-                      <div className="flex justify-between items-start mb-2">
-                        <h3 className="text-lg font-bold text-purple-800">
-                          {milestone.phase}
-                        </h3>
-                        <span className="bg-purple-200 text-purple-800 px-3 py-1 rounded-full text-sm font-semibold">
-                          {milestone.timeframe}
-                        </span>
-                      </div>
+                    const colors = {
+                      start: {
+                        bg: "bg-emerald-500",
+                        border: "border-emerald-400",
+                        text: "text-emerald-50 drop-shadow-lg",
+                      },
+                      phase: {
+                        bg: "bg-indigo-500",
+                        border: "border-indigo-400",
+                        text: "text-indigo-50 drop-shadow-lg",
+                      },
+                      milestone: {
+                        bg: "bg-amber-500",
+                        border: "border-amber-400",
+                        text: "text-amber-50 drop-shadow-lg",
+                      },
+                      goal: {
+                        bg: "bg-purple-500",
+                        border: "border-purple-400",
+                        text: "text-purple-50 drop-shadow-lg",
+                      },
+                    };
 
-                      {milestone.skills && (
-                        <div className="mb-3">
-                          <p className="text-sm font-semibold text-gray-700 mb-2">
-                            Skills to Learn:
-                          </p>
-                          <div className="flex flex-wrap gap-2">
-                            {milestone.skills.map((skill, skillIdx) => (
-                              <span
-                                key={skillIdx}
-                                className="px-3 py-1 bg-white rounded-full text-sm border border-purple-300"
-                              >
-                                {skill}
-                              </span>
-                            ))}
+                    const colorClass = isStart
+                      ? colors.start
+                      : isPhase
+                      ? colors.phase
+                      : isMilestone
+                      ? colors.milestone
+                      : colors.goal;
+
+                    return (
+                      <div
+                        key={node.id}
+                        className="group relative flex items-start gap-6"
+                      >
+                        {/* Step Indicator */}
+                        <div className="flex flex-col items-center z-10">
+                          <div
+                            className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-2xl border-4 ${colorClass.border} group-hover:scale-110 transition-all duration-300 ${colorClass.bg}`}
+                          >
+                            <span
+                              className={`font-bold text-lg ${colorClass.text}`}
+                            >
+                              {isStart
+                                ? "🚀"
+                                : isPhase
+                                ? idx + 1
+                                : isMilestone
+                                ? "⭐"
+                                : isGoal
+                                ? "🎯"
+                                : "●"}
+                            </span>
                           </div>
+                          <div className="w-2 h-2 bg-indigo-400 rounded-full mt-1 group-hover:scale-125 transition-transform"></div>
                         </div>
-                      )}
 
-                      {milestone.actions && (
-                        <div>
-                          <p className="text-sm font-semibold text-gray-700 mb-2">
-                            Action Items:
-                          </p>
-                          <ul className="space-y-1">
-                            {milestone.actions.map((action, actionIdx) => (
-                              <li
-                                key={actionIdx}
-                                className="text-sm text-gray-600 flex items-start gap-2"
-                              >
-                                <span className="text-purple-600 mt-1">✓</span>
-                                {action}
-                              </li>
-                            ))}
-                          </ul>
+                        {/* Content Card - FIXED TEXT VISIBILITY */}
+                        <div className="flex-1 bg-white/95 backdrop-blur-sm rounded-2xl p-6 border border-gray-200 shadow-lg hover:shadow-2xl hover:-translate-x-2 transition-all duration-300 group-hover:bg-white min-h-[120px]">
+                          {/* Title & Duration */}
+                          <div className="flex items-start justify-between mb-4">
+                            <h3
+                              className={`font-bold text-xl pr-12 text-gray-900 drop-shadow-sm group-hover:text-indigo-900 transition-all`}
+                            >
+                              {node.data?.label || node.label || "Career Step"}
+                            </h3>
+                            {node.data?.duration && (
+                              <div className="bg-white px-3 py-1.5 rounded-xl text-sm font-semibold text-gray-800 shadow-md border border-gray-200">
+                                <FaClock className="inline w-3 h-3 mr-1 text-gray-600" />
+                                {node.data.duration}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Description */}
+                          {(node.data?.description || node.description) && (
+                            <p className="text-gray-700 text-sm leading-relaxed mb-4 line-clamp-3 font-medium">
+                              {node.data?.description || node.description}
+                            </p>
+                          )}
+
+                          {/* Skills */}
+                          {node.data?.skills?.length > 0 && (
+                            <div className="mb-4">
+                              <div className="flex items-center gap-2 text-xs font-semibold text-gray-700 uppercase tracking-wide mb-2 bg-gray-100 px-2 py-1 rounded-lg">
+                                <FaGraduationCap className="w-3.5 h-3.5 text-indigo-600" />
+                                Key Skills
+                              </div>
+                              <div className="flex flex-wrap gap-1.5">
+                                {node.data.skills
+                                  .slice(0, 6)
+                                  .map((skill, sidx) => (
+                                    <span
+                                      key={sidx}
+                                      className="px-2.5 py-1 bg-gradient-to-r from-indigo-100 to-purple-100 text-indigo-800 text-xs font-medium rounded-lg border border-indigo-200 hover:from-indigo-200 hover:shadow-sm transition-all"
+                                    >
+                                      {skill}
+                                    </span>
+                                  ))}
+                                {node.data.skills.length > 6 && (
+                                  <span className="px-2.5 py-1 bg-gray-100 text-gray-500 text-xs rounded-lg font-medium">
+                                    +{node.data.skills.length - 6}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Status Badge */}
+                          {(node.data?.status || node.status) && (
+                            <div
+                              className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-bold shadow-md border-2 font-semibold ${
+                                (node.data?.status || node.status) === "active"
+                                  ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+                                  : (node.data?.status || node.status) ===
+                                    "completed"
+                                  ? "bg-green-100 text-green-800 border-green-200"
+                                  : "bg-amber-100 text-amber-800 border-amber-200"
+                              }`}
+                            >
+                              {(node.data?.status || node.status).toUpperCase()}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
+                      </div>
+                    );
+                  }
+                )}
               </div>
-            )}
+            </div>
+
+            {/* Progress Summary */}
+            <div className="mt-8 pt-8 border-t border-gray-200">
+              <div className="flex items-center justify-between text-sm text-gray-600">
+                <span>Progress Overview</span>
+                <div className="flex items-center gap-6">
+                  <span className="font-semibold text-indigo-700">
+                    Ready to start your journey
+                  </span>
+                  <button className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white px-6 py-2.5 rounded-xl font-semibold text-sm hover:shadow-xl hover:scale-105 transition-all shadow-lg border-0">
+                    Track Progress →
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : roadmap ? (
+          <div className="bg-white rounded-3xl shadow-2xl p-8 mb-8 border border-gray-200">
+            <div className="flex items-center gap-4 mb-6">
+              <FaRoad className="text-3xl text-indigo-600" />
+              <h2 className="text-2xl font-bold text-gray-800">
+                Career Roadmap
+              </h2>
+            </div>
+            <div className="text-gray-700 text-lg leading-relaxed">
+              {roadmap}
+            </div>
+          </div>
+        ) : (
+          <div className="bg-gradient-to-br from-gray-50 to-indigo-50 rounded-3xl p-12 text-center mb-8 border-2 border-dashed border-indigo-200 shadow-xl">
+            <div className="w-20 h-20 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-2xl">
+              <FaRoad className="text-3xl text-white" />
+            </div>
+            <h3 className="text-2xl font-bold text-gray-800 mb-3">
+              Your Roadmap Awaits
+            </h3>
+            <p className="text-lg text-gray-600 mb-6 max-w-md mx-auto">
+              Click refresh to generate your personalized step-by-step career
+              roadmap
+            </p>
+            <button
+              onClick={handleRefreshAnalysis}
+              className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white px-8 py-3 rounded-2xl font-semibold text-lg hover:shadow-2xl hover:scale-105 transition-all shadow-xl"
+            >
+              Generate Roadmap
+            </button>
           </div>
         )}
 
-        {/* AI Learning Resources */}
+        {/* 🎓 PERFECT 2x2 COURSES GRID - FLAT ALL COURSES */}
         {learningResources && Object.keys(learningResources).length > 0 && (
           <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
-            <div className="flex items-center gap-3 mb-4">
+            {/* Header + Counter */}
+            <div className="flex items-center gap-3 mb-6">
               <FaLightbulb className="text-3xl text-yellow-600" />
-              <h2 className="text-2xl font-bold text-gray-800">
-                AI-Curated Learning Resources
-              </h2>
+              <div>
+                <h2 className="text-2xl font-bold text-gray-800">
+                  📚 AI Recommended Courses (
+                  {Object.values(learningResources).flat().length} Total)
+                </h2>
+                <p className="text-gray-600 text-sm">
+                  Generated from ML analysis for {selectedCareer}
+                </p>
+              </div>
             </div>
 
-            <div className="space-y-6">
-              {Object.entries(learningResources).map(
-                ([skill, courses], idx) => (
-                  <div key={idx}>
-                    <h3 className="text-xl font-bold text-purple-700 mb-3">
-                      📚 {skill}
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {courses.map((course, courseIdx) => (
-                        <div
-                          key={courseIdx}
-                          className="border-2 border-purple-200 rounded-lg p-4 hover:shadow-md transition"
-                        >
-                          <div className="flex justify-between items-start mb-2">
-                            <h4 className="font-bold text-gray-800">
-                              {course.course}
-                            </h4>
-                            <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-semibold">
-                              {course.platform}
-                            </span>
-                          </div>
-                          <p className="text-sm text-gray-600 mb-2">
-                            by {course.provider}
-                          </p>
-                          <div className="flex items-center gap-4 text-xs text-gray-500 mb-3">
-                            <span>⏱️ {course.duration}</span>
-                            <span>📊 {course.level}</span>
-                          </div>
-                          {course.link && (
-                            <a
-                              href={course.link}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="block w-full bg-purple-500 text-white text-center py-2 rounded hover:bg-purple-600 transition text-sm font-semibold"
-                            >
-                              Start Learning →
-                            </a>
-                          )}
-                        </div>
-                      ))}
+            {/* PERFECT 2x2 GRID - FLAT ALL COURSES */}
+            <div className="grid grid-cols-2 gap-4 h-[500px] overflow-y-auto p-4 bg-gradient-to-br from-blue-50/50 to-indigo-50/50 rounded-2xl">
+              {Object.values(learningResources)
+                .flat()
+                .map((course, idx) => (
+                  <div
+                    key={idx}
+                    className="group bg-white border-2 border-gray-100 rounded-xl p-4 hover:shadow-xl hover:border-purple-400 hover:scale-[1.02] transition-all h-[240px] flex flex-col justify-between shadow-sm"
+                  >
+                    {/* Course Header */}
+                    <div className="mb-3">
+                      <h4 className="font-bold text-sm text-gray-800 group-hover:text-purple-800 transition line-clamp-2 leading-tight">
+                        {course.course}
+                      </h4>
+                      <p className="text-xs text-gray-500 mt-1">
+                        by {course.provider}
+                      </p>
                     </div>
+
+                    {/* Platform Badge */}
+                    <span className="bg-gradient-to-r from-purple-100 to-pink-100 text-purple-800 px-3 py-1 rounded-full text-xs font-semibold self-start mb-3">
+                      {course.platform}
+                    </span>
+
+                    {/* Course Details */}
+                    <div className="space-y-1 text-xs text-gray-600 flex-grow">
+                      <div className="flex items-center gap-1">
+                        <FaClock className="text-xs" />
+                        <span>{course.duration}</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <FaGraduationCap className="text-xs" />
+                        <span>{course.level}</span>
+                      </div>
+                    </div>
+
+                    {/* CTA Button */}
+                    <a
+                      href={course.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white text-center py-3 rounded-lg font-semibold text-xs shadow-lg hover:shadow-xl hover:from-purple-600 transition-all mt-auto"
+                    >
+                      🚀 Start Learning
+                    </a>
                   </div>
-                )
-              )}
+                ))}
             </div>
           </div>
         )}

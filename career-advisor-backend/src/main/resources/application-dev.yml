@@ -28,6 +28,14 @@ jwt:
   secret: your-256-bit-secret-key-change-this-in-production-make-it-long-and-random
   expiration: 86400000  # 24 hours in milliseconds
 
+logging:
+  level:
+    root: INFO
+    com.careeradvice: DEBUG
+    org.springframework.web.client: DEBUG
+    org.springframework.web.client.RestTemplate: DEBUG
+    org.apache.http: DEBUG
+
 # ML Service Configuration
 ml:
   service:

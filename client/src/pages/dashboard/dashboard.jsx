@@ -20,6 +20,9 @@ function Dashboard() {
   const [careerPrediction, setCareerPrediction] = useState(null);
   const [salaryPrediction, setSalaryPrediction] = useState(null);
 
+  const CACHE_VERSION = "v2.1";
+  const CACHE_KEY = `careerPrediction_${CACHE_VERSION}`;
+
   useEffect(() => {
     loadDashboardData();
   }, []);
@@ -27,32 +30,58 @@ function Dashboard() {
   const loadDashboardData = async () => {
     setLoading(true);
 
-    // Get user info
     const storedUser = authService.getStoredUser();
     setUser(storedUser);
 
-    // Load dashboard data
     const dashboardResult = await dashboardService.getDashboardData();
+
     if (dashboardResult.success) {
       setProfileStrength(dashboardResult.profile?.profileStrength || 0);
       setSkills(dashboardResult.skills || []);
+
+      const currentSkillHash =
+        dashboardResult.skills
+          ?.map((s) => s.skillName)
+          .sort()
+          .join(",") || "";
+      const cachedSkillHash = localStorage.getItem("skillsHash") || "";
+
+      if (cachedSkillHash && currentSkillHash !== cachedSkillHash) {
+        console.log("🔄 Skills changed! Clearing cache...");
+        localStorage.removeItem(CACHE_KEY);
+        localStorage.removeItem("careerPrediction");
+        setCareerPrediction(null);
+        setLoading(false);
+        return;
+      }
     }
 
-    // Get career prediction from localStorage
-    const prediction = localStorage.getItem("careerPrediction");
+    const prediction = localStorage.getItem(CACHE_KEY);
     if (prediction) {
       const parsedPrediction = JSON.parse(prediction);
       setCareerPrediction(parsedPrediction);
 
-      // Get salary prediction
-      if (parsedPrediction.topRecommendation) {
+      if (
+        parsedPrediction.topRecommendation &&
+        dashboardResult.skills?.length > 0
+      ) {
         const salaryResult = await careerService.getSalaryPrediction(
           parsedPrediction.topRecommendation.career_name,
-          skills.length,
+          dashboardResult.skills.length,
           0
         );
+
+        console.log("💰 Salary API Response:", salaryResult.data); // DEBUG
+
         if (salaryResult.success) {
-          setSalaryPrediction(salaryResult.data);
+          const salaryData = salaryResult.data;
+          // ✅ FIX: Always provide predicted_range
+          salaryData.predicted_range = salaryData.predicted_range || [
+            4 + dashboardResult.skills.length * 0.5,
+            10 + dashboardResult.skills.length,
+          ];
+          setSalaryPrediction(salaryData);
+          console.log("✅ Salary card ready:", salaryData.predicted_range);
         }
       }
     }
@@ -64,10 +93,10 @@ function Dashboard() {
     setAnalyzingCareer(true);
 
     try {
-      // Get current skills
       const skillsResult = await dashboardService.getDashboardData();
+      const currentSkills = skillsResult.skills || [];
 
-      if (!skillsResult.success || skillsResult.skills.length === 0) {
+      if (!skillsResult.success || currentSkills.length === 0) {
         alert("Please add skills to your profile first");
         setAnalyzingCareer(false);
         return;
@@ -79,26 +108,39 @@ function Dashboard() {
         location: "Urban",
         educationLevel: "Undergraduate",
         stream: "Science",
-        performance: 75,
-        careerInterests: ["Technology"],
-        skillsHobbies: skillsResult.skills.map((s) => s.skillName).join(", "),
+        academicPercentage: 75,
+        careerInterest: "Technology",
         learningStyle: "Hybrid",
         futureGoal: "Job-Oriented Training",
-        domains: ["General"],
+        techDomain: "General",
+        currentSkills: currentSkills.map((s) => s.skillName || ""),
+        experienceYears: 0,
       };
 
-      const result = await careerService.predictCareer(careerData);
+      console.log(
+        "🎯 Running AI analysis with skills:",
+        currentSkills.map((s) => s.skillName)
+      );
 
+      const result = await careerService.predictCareer(careerData);
       if (result.success) {
-        localStorage.setItem("careerPrediction", JSON.stringify(result.data));
+        // ✅ Save with versioned key + skills hash
+        const skillsHash = currentSkills
+          .map((s) => s.skillName)
+          .sort()
+          .join(",");
+        localStorage.setItem("skillsHash", skillsHash);
+        localStorage.setItem(CACHE_KEY, JSON.stringify(result.data));
         localStorage.setItem("predictionCompleted", "true");
-        alert("AI Analysis Complete! Refreshing...");
+
+        alert("✅ AI Analysis Complete with latest skills!");
         window.location.reload();
       } else {
-        alert("AI Analysis failed: " + result.error);
+        alert("❌ AI Analysis failed: " + (result.error || "Unknown error"));
       }
     } catch (error) {
-      alert("Failed to run AI analysis");
+      console.error("AI Analysis error:", error);
+      alert("❌ Failed to run AI analysis");
     } finally {
       setAnalyzingCareer(false);
     }
@@ -114,6 +156,18 @@ function Dashboard() {
       </div>
     );
   }
+
+  const handleExploreAlternative = async (career) => {
+    // Store career data for details page
+    localStorage.setItem("selectedAlternativeCareer", career.career_name);
+    localStorage.setItem(
+      "selectedAlternativeCareerData",
+      JSON.stringify(career)
+    );
+
+    // Navigate to new page (adjust path to match your routes)
+    window.location.href = "/alternative-career-details";
+  };
 
   return (
     <div className="flex h-screen bg-gray-100">
@@ -202,23 +256,25 @@ function Dashboard() {
           </div>
 
           {/* Salary Range */}
-          {salaryPrediction && (
-            <div className="bg-gradient-to-r from-emerald-400 to-teal-500 rounded-lg shadow-lg p-6 hover:shadow-xl transition text-white">
-              <div className="flex items-center justify-between mb-4">
-                <FaLightbulb className="text-4xl drop-shadow-lg" />
+          {/* Salary Range */}
+          {salaryPrediction?.predicted_range &&
+            Array.isArray(salaryPrediction.predicted_range) && (
+              <div className="bg-gradient-to-r from-emerald-400 to-teal-500 rounded-lg shadow-lg p-6 hover:shadow-xl transition text-white">
+                <div className="flex items-center justify-between mb-4">
+                  <FaLightbulb className="text-4xl drop-shadow-lg" />
+                </div>
+                <h3 className="text-lg font-semibold drop-shadow-md mb-2">
+                  Expected Salary
+                </h3>
+                <p className="text-3xl font-bold drop-shadow-2xl">
+                  ₹{salaryPrediction.predicted_range[0] || 0}-
+                  {salaryPrediction.predicted_range[1] || 0}L
+                </p>
+                <p className="text-sm opacity-90 drop-shadow-sm mt-1">
+                  Per annum
+                </p>
               </div>
-              <h3 className="text-lg font-semibold drop-shadow-md mb-2">
-                Expected Salary
-              </h3>
-              <p className="text-3xl font-bold drop-shadow-2xl">
-                ₹{salaryPrediction.predicted_range[0]}-
-                {salaryPrediction.predicted_range[1]}L
-              </p>
-              <p className="text-sm opacity-90 drop-shadow-sm mt-1">
-                Per annum
-              </p>
-            </div>
-          )}
+            )}
         </div>
 
         {/* Career Recommendation Card */}
@@ -277,26 +333,29 @@ function Dashboard() {
         )}
 
         {/* Skills to Learn */}
-        {careerPrediction?.topRecommendation?.skill_gap_analysis
-          ?.missing_skills && (
+        {/* Skills to Learn */}
+        {careerPrediction?.topRecommendation?.skill_gap_analysis?.missing_skills
+          ?.length > 0 && (
           <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
             <h2 className="text-2xl font-bold mb-4 text-gray-800">
               🎓 Skills You Need to Learn
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {careerPrediction.topRecommendation.skill_gap_analysis.missing_skills
-                .slice(0, 6)
-                .map((skill, index) => (
+                ?.slice(0, 6)
+                ?.map((skill, index) => (
                   <div
                     key={index}
                     className="border-2 border-purple-200 rounded-lg p-4 hover:border-purple-500 transition"
                   >
-                    <p className="font-semibold text-gray-700">{skill}</p>
+                    <p className="font-semibold text-gray-700">
+                      {skill || "Unknown"}
+                    </p>
                     <span className="text-xs text-purple-600">
                       Click to explore courses
                     </span>
                   </div>
-                ))}
+                )) || []}
             </div>
           </div>
         )}
@@ -324,7 +383,10 @@ function Dashboard() {
                       <span className="text-sm font-semibold text-green-600">
                         Match: {Math.round(career.match_score)}%
                       </span>
-                      <button className="text-purple-600 hover:text-purple-800 text-sm font-semibold">
+                      <button
+                        onClick={() => handleExploreAlternative(career)}
+                        className="text-purple-600 hover:text-purple-800 text-sm font-semibold"
+                      >
                         Explore →
                       </button>
                     </div>

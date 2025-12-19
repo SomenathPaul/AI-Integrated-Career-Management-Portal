@@ -64,14 +64,15 @@ function Profile() {
           : 22,
         gender: profile.gender || "Other",
         location: profile.location || "Urban",
-        educationLevel: "Undergraduate", // You can add this to profile
-        stream: "Science", // You can add this to profile
-        performance: 75, // Default or add to profile
-        careerInterests: ["Technology"], // You can add this to profile
-        skillsHobbies: skills.map((s) => s.skillName).join(", "),
-        learningStyle: "Hybrid", // You can add this to profile
-        futureGoal: "Job-Oriented Training", // You can add this to profile
-        domains: ["General"], // You can add this to profile
+        educationLevel: "Undergraduate",
+        stream: "Science",
+        academicPercentage: 75, // ✅ CHANGED: backend expects this
+        careerInterest: "Technology", // ✅ CHANGED: backend expects this
+        learningStyle: "Hybrid",
+        futureGoal: "Job-Oriented Training",
+        techDomain: "General", // ✅ CHANGED: backend expects this
+        currentSkills: skills.map((s) => s.skillName), // ✅ ADDED: CRITICAL!
+        experienceYears: 0, // ✅ ADDED: CRITICAL!
       };
 
       console.log("🤖 Running AI Career Analysis...", careerData);

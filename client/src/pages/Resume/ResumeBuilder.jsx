@@ -56,24 +56,92 @@ function ResumeBuilder() {
   };
 
   const handleAutoGenerate = async () => {
-    const result = await resumeService.autoGenerateResume();
-    if (result.success) {
+    try {
+      // ✅ STEP 1: Try service first
+      const result = await resumeService.autoGenerateResume();
+
+      if (result.success && result.data) {
+        // ✅ Populate from service data
+        setResumeForm((prev) => ({
+          ...prev,
+          personalInfo: {
+            fullName: result.data.fullName || prev.personalInfo.fullName || "",
+            email: result.data.email || prev.personalInfo.email || "",
+            phone: result.data.phone || prev.personalInfo.phone || "",
+            location: result.data.location || prev.personalInfo.location || "",
+            linkedin: result.data.linkedin || "",
+            portfolio: result.data.portfolio || "",
+          },
+          summary: result.data.bio || result.data.summary || prev.summary || "",
+          skills: result.data.skills || prev.skills || [],
+        }));
+        alert("✅ Resume auto-generated from your profile!");
+      } else {
+        // ✅ STEP 2: Fallback - Load from localStorage/profile
+        const profileData = JSON.parse(
+          localStorage.getItem("userProfile") || "{}"
+        );
+        const careerPrediction = JSON.parse(
+          localStorage.getItem("careerPrediction") || "{}"
+        );
+
+        setResumeForm((prev) => ({
+          ...prev,
+          title: `Resume for ${
+            careerPrediction.topRecommendation?.career_name ||
+            "Software Developer"
+          }`,
+          personalInfo: {
+            fullName: profileData.fullName || profileData.name || "Your Name",
+            email: profileData.email || "",
+            phone: profileData.phone || "",
+            location: profileData.location || "Your City",
+            linkedin: profileData.linkedin || "",
+            portfolio: profileData.portfolio || "",
+          },
+          summary:
+            careerPrediction.topRecommendation?.summary ||
+            `Passionate developer skilled in ${
+              profileData.skills?.join(", ") || "React, Node.js, Python"
+            }`,
+          skills: careerPrediction.topRecommendation?.skills ||
+            profileData.skills || [
+              "React",
+              "JavaScript",
+              "Python",
+              "Node.js",
+              "TypeScript",
+            ],
+        }));
+
+        alert("✅ Resume generated using your profile & career data!");
+      }
+
+      setActiveTab("create");
+      setIsEditing(true);
+    } catch (error) {
+      console.error("Auto-generate error:", error);
+
+      // ✅ STEP 3: Ultimate fallback - Default template
       setResumeForm((prev) => ({
         ...prev,
+        title: "Software Developer Resume",
         personalInfo: {
-          fullName: result.data.fullName || "",
-          email: result.data.email || "",
-          phone: result.data.phone || "",
-          location: result.data.location || "",
+          fullName: "John Doe",
+          email: "john@example.com",
+          phone: "+1 (555) 123-4567",
+          location: "Your City, Country",
           linkedin: "",
           portfolio: "",
         },
-        summary: result.data.bio || "",
-        skills: result.data.skills || [],
+        summary:
+          "Full-stack developer with expertise in React, Node.js, and modern web technologies. Passionate about building scalable applications and solving complex problems.",
+        skills: ["React", "TypeScript", "Node.js", "Python", "MongoDB", "AWS"],
       }));
-      alert("Resume auto-generated from your profile!");
+
       setActiveTab("create");
       setIsEditing(true);
+      alert("✅ Quick start template loaded - edit your details!");
     }
   };
 
@@ -735,12 +803,12 @@ function ResumeBuilder() {
                 >
                   <FaSave /> Save Resume
                 </button>
-                <button
+                {/* <button
                   onClick={() => setShowPreview(true)}
                   className="flex-1 flex items-center justify-center gap-2 bg-blue-500 text-white py-3 rounded-lg hover:bg-blue-600 font-semibold"
                 >
                   <FaEye /> Preview
-                </button>
+                </button> */}
               </div>
             </div>
 

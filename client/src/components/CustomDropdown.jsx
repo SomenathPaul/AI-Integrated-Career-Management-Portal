@@ -1,24 +1,37 @@
 import { useState } from "react";
 
-export default function CustomDropdown({ options, label, onSelect }) {
-  const [selected, setSelected] = useState("");
+export default function CustomDropdown({
+  options,
+  label,
+  onChange,
+  name,
+  value,
+}) {
   const [isOpen, setIsOpen] = useState(false);
 
   const handleSelect = (option) => {
-    setSelected(option);
     setIsOpen(false);
-    if (onSelect) onSelect(option);
+
+    // ✅ Create synthetic event for handleChange compatibility
+    if (onChange) {
+      onChange({
+        target: {
+          name: name,
+          value: option,
+          type: "select-one",
+        },
+      });
+    }
   };
 
   return (
     <div className="relative inline-block w-full">
-      
       <button
         type="button"
         className="w-full border border-black bg-white text-gray-700 p-2 rounded focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-300 flex justify-between items-center"
         onClick={() => setIsOpen(!isOpen)}
       >
-        {selected || `Select ${label}`}
+        {value || `Select ${label}`}
         <span className="ml-2">▼</span>
       </button>
 

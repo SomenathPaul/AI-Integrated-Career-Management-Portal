@@ -7,6 +7,7 @@ import OnClickButton from "../../components/Button/onClickButton";
 import { careerService } from "../../services/careerService";
 import { profileService } from "../../services/profileService";
 import { authService } from "../../services/authService";
+import { skillService } from "../../services/skillService";
 
 function Signup() {
   const [step, setStep] = useState(0);
@@ -36,6 +37,7 @@ function Signup() {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
+
     if (type === "checkbox") {
       setFormData((prev) => {
         const updatedDomains = checked
@@ -43,6 +45,10 @@ function Signup() {
           : prev.domains.filter((item) => item !== value);
         return { ...prev, domains: updatedDomains };
       });
+    }
+    // ✅ NEW: Handle careerInterests as single value stored in array
+    else if (name === "careerInterests") {
+      setFormData({ ...formData, careerInterests: [value] });
     } else {
       setFormData({ ...formData, [name]: value });
     }
@@ -92,9 +98,7 @@ function Signup() {
         return;
       }
 
-      console.log("✅ Registration successful:", registerResult.data);
-
-      // Step 2: Update profile with additional details
+      // Step 2: Update profile
       const profileResult = await profileService.updateProfile({
         fullName: formData.name,
         phone: formData.phone,
@@ -106,7 +110,7 @@ function Signup() {
 
       console.log("✅ Profile updated:", profileResult.success);
 
-      // Step 3: Add initial skills
+      // Step 3: Add skills (keep existing code)
       if (formData.skillsHobbies) {
         const skills = formData.skillsHobbies
           .split(",")
@@ -114,7 +118,6 @@ function Signup() {
           .filter((s) => s.length > 0);
 
         for (const skill of skills.slice(0, 5)) {
-          // Add first 5 skills
           await skillService.addSkill({
             skillName: skill,
             proficiencyLevel: "Beginner",
@@ -124,9 +127,49 @@ function Signup() {
         console.log("✅ Skills added");
       }
 
-      // Step 4: Get AI career prediction (CRITICAL)
+      // ✅ FIXED: Step 4 - Properly format data for ML model
       console.log("🤖 Requesting AI career prediction...");
-      const careerResult = await careerService.predictCareer(formData);
+
+      // Transform form data to ML-compatible format
+      const mlPayload = {
+        age: parseInt(formData.age) || 18,
+        gender: formData.gender || "Other",
+        location: formData.location || "India",
+
+        education_level: formData.educationLevel || "Bachelor's",
+        stream: formData.stream || "General",
+
+        // ✅ FIX 2: Map performance → academic_percentage
+        academic_percentage: parseFloat(formData.performance) || 70,
+
+        // ✅ FIX 3: Convert careerInterests array → single string
+        career_interest: Array.isArray(formData.careerInterests)
+          ? formData.careerInterests[0] || "General"
+          : formData.careerInterests || "General",
+
+        learning_style: formData.learningStyle || "Visual",
+        future_goal: formData.futureGoal || "Career Growth",
+
+        // ✅ FIX 4: Convert domains array → single string
+        tech_domain: Array.isArray(formData.domains)
+          ? formData.domains.join(", ") || "General"
+          : formData.domains || "General",
+
+        // ✅ FIX 5: Convert skillsHobbies string → array
+        current_skills: formData.skillsHobbies
+          ? formData.skillsHobbies
+              .split(",")
+              .map((s) => s.trim())
+              .filter((s) => s.length > 0)
+          : [],
+
+        // ✅ FIX 6: Add missing experience_years
+        experience_years: 0, // Default for new users
+      };
+
+      console.log("📤 Sending ML payload:", mlPayload);
+
+      const careerResult = await careerService.predictCareer(mlPayload);
 
       if (careerResult.success) {
         console.log("🎯 Career Prediction Success:", careerResult.data);
@@ -136,8 +179,6 @@ function Signup() {
           "careerPrediction",
           JSON.stringify(careerResult.data)
         );
-
-        // Also store a flag that prediction is done
         localStorage.setItem("predictionCompleted", "true");
 
         alert(

@@ -1,18 +1,17 @@
 import React from "react";
 import OnClickButton from "../Button/onClickButton";
-import CustomDropdown from "../CustomDropdown";
 
-function InterestsForm({ prevStep, handleSubmit, handleChange }) {
+function InterestsForm({ prevStep, handleSubmit, handleChange, formData }) {
   // AI Enhancement for 'About' Section
   const modifyAbout = () => {
     const aboutTextarea = document.getElementsByName("about")[0];
     if (aboutTextarea) {
-      const userText = aboutTextarea.value; // Get current text
-      // Simple AI enhancement: Append a motivational quote
+      const userText = aboutTextarea.value;
       const enhancedText = `${userText}\n\n"Your career is your business. It's time for you to manage it as a CEO." - Dorit Sher`;
       aboutTextarea.value = enhancedText;
     }
-  }
+  };
+
   return (
     <div className="bg-white shadow-lg rounded-xl p-8 w-[90%] max-w-lg">
       <img
@@ -31,56 +30,94 @@ function InterestsForm({ prevStep, handleSubmit, handleChange }) {
       </h2>
 
       <div className="space-y-4">
-        <CustomDropdown
-          name="careerInterest"
-          label="Interest"
-          options={[
-            "Engineering",
-            "Medicine",
-            "Design",
-            "Law",
-            "Business",
-            "Government Jobs",
-            "AI/ML",
-            "Cybersecurity",
-            "Entrepreneurship",
-          ]}
-          onChange={handleChange}
-        />
+        {/* ✅ UPDATED: Single select dropdown for primary career interest */}
+        <div>
+          <label className="block text-sm font-medium mb-2 text-gray-700">
+            Primary Career Interest *
+          </label>
+          <select
+            name="careerInterests"
+            value={formData.careerInterests?.[0] || ""}
+            onChange={(e) => {
+              // Create synthetic event for handleChange compatibility
+              handleChange({
+                target: {
+                  name: "careerInterests",
+                  value: e.target.value,
+                  type: "select-one",
+                },
+              });
+            }}
+            className="w-full p-3 border rounded-lg focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-300"
+            required
+          >
+            <option value="">Select your primary interest</option>
+            <option value="Engineering">🔧 Engineering & Technology</option>
+            <option value="Management">💼 Management & Business</option>
+            <option value="Finance">💰 Finance & Accounting</option>
+            <option value="Science">🔬 Science & Research</option>
+            <option value="Arts">🎨 Creative & Arts</option>
+            <option value="General">📚 General/Undecided</option>
+          </select>
+          <p className="text-xs text-gray-500 mt-1">
+            Select the field you're most interested in pursuing
+          </p>
+        </div>
 
         <input
           type="text"
-          name="skills"
+          name="skillsHobbies"
           placeholder="Your Skills or Hobbies (e.g., Coding, Music)"
           onChange={handleChange}
+          value={formData.skillsHobbies || ""}
           className="border p-2 rounded w-full focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-300"
         />
 
-        <CustomDropdown
-          name="learningStyle"
-          label="Learning Style"
-          options={[
-            "Online",
-            "Offline",
-            "Hybrid"
-          ]}
-          onChange={handleChange}
-        />
+        <div>
+          <label className="block text-sm font-medium mb-2 text-gray-700">
+            Learning Style
+          </label>
+          <select
+            name="learningStyle"
+            value={formData.learningStyle || ""}
+            onChange={handleChange}
+            className="w-full p-3 border rounded-lg focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-300"
+          >
+            <option value="">Select learning preference</option>
+            <option value="Online">🌐 Online</option>
+            <option value="Offline">🏫 Offline</option>
+            <option value="Hybrid">🔄 Hybrid</option>
+          </select>
+        </div>
 
-        <CustomDropdown
-          name="futureGoal"
-          label="Future Goal"
-          options={[
-            "Higher Studies Abroad",
-            "Competitive Exams (JEE/NEET/UPSC)",
-            "Job-Oriented Training",
-            "Startup / Entrepreneurship"
-          ]}
-          onChange={handleChange}
-        />
+        <div>
+          <label className="block text-sm font-medium mb-2 text-gray-700">
+            Future Goal
+          </label>
+          <select
+            name="futureGoal"
+            value={formData.futureGoal || ""}
+            onChange={handleChange}
+            className="w-full p-3 border rounded-lg focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-300"
+          >
+            <option value="">Select your goal</option>
+            <option value="Higher Studies Abroad">
+              🌍 Higher Studies Abroad
+            </option>
+            <option value="Competitive Exams">
+              📖 Competitive Exams (JEE/NEET/UPSC)
+            </option>
+            <option value="Job-Oriented Training">
+              💼 Job-Oriented Training
+            </option>
+            <option value="Startup">🚀 Startup / Entrepreneurship</option>
+          </select>
+        </div>
 
         <fieldset className="border p-3 rounded">
-          <legend className="font-semibold mb-2">Domain Selection</legend>
+          <legend className="font-semibold mb-2">
+            Domain Selection (Select all that apply)
+          </legend>
           <div className="grid grid-cols-2 gap-2">
             <label>
               <input
@@ -152,10 +189,11 @@ function InterestsForm({ prevStep, handleSubmit, handleChange }) {
           name="about"
           placeholder="Write about your passions, goals, and career interests..."
           onChange={handleChange}
+          value={formData.about || ""}
           className="border p-2 rounded w-full h-32 focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-300"
         />
         <OnClickButton
-          label="Enhance About with AI"
+          label="✨ Enhance About with AI"
           bgColor="bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500"
           onClick={modifyAbout}
         />

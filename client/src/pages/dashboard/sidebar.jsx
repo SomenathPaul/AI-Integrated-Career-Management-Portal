@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { MdOutlineSettingsSuggest } from "react-icons/md";
-import { FaRobot, FaUserCircle } from "react-icons/fa";
+import { FaBullseye, FaRobot, FaUserCircle } from "react-icons/fa";
 import { MdOutlineDashboardCustomize } from "react-icons/md";
 import { FaUsersViewfinder } from "react-icons/fa6";
 import { FaBookOpenReader } from "react-icons/fa6";
@@ -39,8 +39,8 @@ function Sidebar() {
     }
   };
 
-  const handleNavigation = (path) => {
-    navigate(path);
+  const handleNavigation = (path, state) => {
+    navigate(path, { state });
   };
 
   const isActive = (path) => {
@@ -57,6 +57,12 @@ function Sidebar() {
     { icon: FaRobot, label: "AI Insights", path: "/ai-insights" },
     { icon: FaUsersViewfinder, label: "Jobs & Internships", path: "/jobs" },
     { icon: FaBookOpenReader, label: "Skills & Learning", path: "/skills" },
+    {
+      icon: FaBullseye,
+      label: "🎯 Skill Assessment",
+      path: "/skill-assessment",
+      state: { careerName: "Software Engineer" },
+    },
     { icon: IoAnalyticsSharp, label: "Analytics", path: "/analytics" },
     { icon: FaChalkboardTeacher, label: "Mentorship", path: "/mentorship" },
     { icon: PiReadCvLogoDuotone, label: "Create Resume", path: "/resume" },
@@ -84,7 +90,7 @@ function Sidebar() {
           return (
             <button
               key={index}
-              onClick={() => handleNavigation(item.path)}
+              onClick={() => handleNavigation(item.path, item.state)}
               className={`flex items-center gap-2 py-2 px-4 text-left rounded cursor-pointer transition ${
                 isActive(item.path)
                   ? "bg-fuchsia-200 text-fuchsia-800 font-semibold"

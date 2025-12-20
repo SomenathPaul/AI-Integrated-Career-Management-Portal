@@ -1,0 +1,371 @@
+/* Root container matches card width used in SkillAssessment/History */
+.assessment-details-container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1.5rem 0 2rem;
+}
+
+/* Loading / empty / error states */
+
+.details-loading,
+.details-empty-state,
+.details-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1rem;
+  text-align: center;
+  color: #4b5563;
+}
+
+.loader {
+  border: 3px solid #e5e7eb;
+  border-top-color: #6366f1;
+  border-radius: 9999px;
+  width: 32px;
+  height: 32px;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 0.75rem;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.empty-icon {
+  font-size: 3rem;
+  margin-bottom: 0.5rem;
+}
+
+.error-icon {
+  font-size: 3rem;
+  margin-bottom: 0.5rem;
+}
+
+.details-empty-state h3,
+.details-error h3 {
+  font-size: 1.3rem;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.details-empty-state p,
+.details-error p {
+  font-size: 0.95rem;
+  color: #6b7280;
+}
+
+.take-new-btn,
+.retry-btn,
+.back-btn {
+  margin-top: 0.75rem;
+  padding: 0.5rem 1.3rem;
+  border-radius: 9999px;
+  border: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.take-new-btn,
+.retry-btn {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #ffffff;
+}
+
+.back-btn {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.error-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+/* Header */
+
+.details-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.details-header h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.assessment-date {
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+/* Score overview */
+
+.score-overview {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  background: #ffffff;
+  border-radius: 1rem;
+  padding: 1rem 1.25rem;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+  margin-bottom: 1.5rem;
+}
+
+.score-circle-large {
+  position: relative;
+  width: 180px;
+  height: 180px;
+  flex-shrink: 0;
+}
+
+.score-circle-large svg {
+  width: 100%;
+  height: 100%;
+}
+
+.score-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.score-value {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.score-label {
+  font-size: 0.95rem;
+  color: #6b7280;
+}
+
+.score-metrics {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 0.6rem;
+  flex: 1;
+}
+
+.metric {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.metric-label {
+  font-size: 0.85rem;
+  color: #9ca3af;
+}
+
+.metric-value {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* Category performance */
+
+.category-details {
+  background: #ffffff;
+  border-radius: 1rem;
+  padding: 1rem 1.25rem;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+  margin-bottom: 1.5rem;
+}
+
+.category-details h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+}
+
+.category-detail-item + .category-detail-item {
+  margin-top: 0.75rem;
+}
+
+.category-detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+
+.category-name {
+  font-weight: 500;
+}
+
+.category-score {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.category-progress-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background: #e5e7eb;
+  overflow: hidden;
+}
+
+.category-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+}
+
+.category-detail-info {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin-top: 0.15rem;
+}
+
+/* Progress over time */
+
+.progress-chart {
+  background: #ffffff;
+  border-radius: 1rem;
+  padding: 1rem 1.25rem;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+  margin-bottom: 1.5rem;
+}
+
+.progress-chart h2 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+}
+
+.progress-timeline {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.progress-point {
+  min-width: 70px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.progress-score {
+  font-weight: 600;
+  margin-bottom: 0.1rem;
+}
+
+.progress-point.current .progress-score {
+  color: #4f46e5;
+}
+
+/* Weak areas */
+
+.weak-areas-section {
+  background: #ffffff;
+  border-radius: 1rem;
+  padding: 1rem 1.25rem;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+  margin-bottom: 1.5rem;
+}
+
+.weak-areas-section h2 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.weak-areas-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.weak-area-tag {
+  padding: 0.25rem 0.7rem;
+  border-radius: 9999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.8rem;
+}
+
+/* Incorrect questions */
+
+.incorrect-section {
+  background: #ffffff;
+  border-radius: 1rem;
+  padding: 1rem 1.25rem;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+  margin-bottom: 1.5rem;
+}
+
+.incorrect-section h2 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+}
+
+.incorrect-question + .incorrect-question {
+  margin-top: 0.9rem;
+}
+
+.incorrect-question h4 {
+  font-size: 0.95rem;
+  font-weight: 500;
+  margin-bottom: 0.3rem;
+}
+
+.answer-comparison {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  font-size: 0.85rem;
+  margin-bottom: 0.25rem;
+}
+
+.answer-label {
+  font-weight: 500;
+  margin-right: 0.25rem;
+}
+
+.answer-value.wrong {
+  color: #b91c1c;
+}
+
+.answer-value.correct {
+  color: #15803d;
+}
+
+.explanation {
+  font-size: 0.85rem;
+  color: #4b5563;
+}
+
+/* Bottom actions */
+
+.details-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed #e5e7eb;
+}
+
+.retake-assessment-btn {
+  padding: 0.6rem 1.6rem;
+  border-radius: 9999px;
+  border: none;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}

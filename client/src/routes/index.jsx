@@ -1,5 +1,5 @@
 import React from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 
 // Public Pages
 import Welcome from "../pages/welcome/welcome.jsx";
@@ -18,6 +18,7 @@ import ResumeBuilder from "../pages/Resume/ResumeBuilder.jsx";
 import AICareerInsights from "../pages/AIInsights/AICareerInsights.jsx";
 import MLDebug from "../pages/Debug/MLDebug.jsx";
 import AlternativeCareerDetails from "../pages/AIInsights/AlternativeCareerDetails.jsx";
+import SkillAssessmentPage from "../pages/SkillAssessment/SkillAssessmentPage.jsx";
 
 export default function AppRoutes() {
   return (
@@ -157,10 +158,24 @@ export default function AppRoutes() {
         }
       />
 
+      <Route
+        path="/skill-assessment"
+        element={
+          <ProtectedRoute title="Skill Assessment">
+            <SkillAssessmentPageWrapper />
+          </ProtectedRoute>
+        }
+      />
+
       {/* ========== Fallback Route - 404 ========== */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
+}
+
+function SkillAssessmentPageWrapper() {
+  const location = useLocation();
+  return <SkillAssessmentPage locationState={location.state} />;
 }
 
 // Coming Soon Component

@@ -10,8 +10,10 @@ import {
   FaChartLine,
   FaLightbulb,
 } from "react-icons/fa";
+import { useSidebar } from "../../contexts/SidebarContext";
 
 function Dashboard() {
+  const { isOpen } = useSidebar();
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState(null);
   const [analyzingCareer, setAnalyzingCareer] = useState(false);
@@ -75,7 +77,7 @@ function Dashboard() {
 
         if (salaryResult.success) {
           const salaryData = salaryResult.data;
-          // ✅ FIX: Always provide predicted_range
+          // FIX: Always provide predicted_range
           salaryData.predicted_range = salaryData.predicted_range || [
             4 + dashboardResult.skills.length * 0.5,
             10 + dashboardResult.skills.length,
@@ -124,7 +126,7 @@ function Dashboard() {
 
       const result = await careerService.predictCareer(careerData);
       if (result.success) {
-        // ✅ Save with versioned key + skills hash
+        // Save with versioned key + skills hash
         const skillsHash = currentSkills
           .map((s) => s.skillName)
           .sort()
@@ -165,7 +167,6 @@ function Dashboard() {
       JSON.stringify(career)
     );
 
-    // Navigate to new page (adjust path to match your routes)
     window.location.href = "/alternative-career-details";
   };
 
@@ -173,7 +174,11 @@ function Dashboard() {
     <div className="flex h-screen bg-gray-100">
       <Sidebar />
 
-      <div className="flex-1 overflow-y-auto p-8">
+      <div
+        className={`flex-1 overflow-y-auto p-8 transition-all duration-500 ${
+          isOpen ? "ml-64" : "ml-0"
+        }`}
+      >
         {/* Welcome Header */}
         <div className="mb-8">
           <h1 className="text-4xl font-bold text-gray-800 mb-2">
@@ -256,7 +261,6 @@ function Dashboard() {
           </div>
 
           {/* Salary Range */}
-          {/* Salary Range */}
           {salaryPrediction?.predicted_range &&
             Array.isArray(salaryPrediction.predicted_range) && (
               <div className="bg-gradient-to-r from-emerald-400 to-teal-500 rounded-lg shadow-lg p-6 hover:shadow-xl transition text-white">
@@ -332,7 +336,6 @@ function Dashboard() {
           </div>
         )}
 
-        {/* Skills to Learn */}
         {/* Skills to Learn */}
         {careerPrediction?.topRecommendation?.skill_gap_analysis?.missing_skills
           ?.length > 0 && (

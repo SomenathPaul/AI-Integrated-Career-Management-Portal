@@ -1,15 +1,19 @@
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 
-export default function OnClickButton({ label, bgColor = "bg-blue-600", onClick }) {
+export default function OnClickButton({
+  label,
+  bgColor = "bg-blue-600",
+  onClick,
+}) {
   const navigate = useNavigate();
 
- const handleClick = () => {
+  const handleClick = () => {
     if (onClick) {
-      onClick(); // execute the passed onClick function if it exists
+      onClick();
       return;
     }
-}
+  };
 
   return (
     <motion.button

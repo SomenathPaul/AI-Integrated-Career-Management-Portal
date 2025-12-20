@@ -3,7 +3,7 @@ import Sidebar from "../dashboard/sidebar";
 import {
   careerService,
   getAlternativeCareerAnalysis,
-} from "../../services/careerService"; // ✅ Updated import
+} from "../../services/careerService";
 import { skillService } from "../../services/skillService";
 import {
   FaBrain,
@@ -12,8 +12,10 @@ import {
   FaGraduationCap,
   FaRoad,
 } from "react-icons/fa";
+import { useSidebar } from "../../contexts/SidebarContext";
 
 function AlternativeCareerDetails() {
+  const { isOpen } = useSidebar();
   const [careerData, setCareerData] = useState(null);
   const [mlAnalysis, setMlAnalysis] = useState(null);
   const [skills, setSkills] = useState([]);
@@ -40,7 +42,7 @@ function AlternativeCareerDetails() {
         setSkills(skillsResult.data);
         const currentSkills = skillsResult.data.map((s) => s.skillName);
 
-        // ✅ DYNAMIC ML CALL - Works for ANY career!
+        // DYNAMIC ML CALL - Works for ANY career!
         const analysisResult = await getAlternativeCareerAnalysis(
           career.career_name,
           currentSkills
@@ -103,7 +105,11 @@ function AlternativeCareerDetails() {
   return (
     <div className="flex h-screen bg-gray-100">
       <Sidebar />
-      <div className="flex-1 overflow-y-auto p-6">
+      <div
+        className={`flex-1 overflow-y-auto p-8 transition-all duration-500 ${
+          isOpen ? "ml-64" : "ml-0"
+        }`}
+      >
         {/* Header */}
         <div className="mb-6">
           <div className="flex items-center gap-3 mb-3">
@@ -172,7 +178,7 @@ function AlternativeCareerDetails() {
             </div>
           </div>
 
-          {/* ✅ DYNAMIC SKILLS FROM ML MODEL */}
+          {/* DYNAMIC SKILLS FROM ML MODEL */}
           {missingSkills.length > 0 && (
             <div className="bg-white rounded-xl shadow-md p-6">
               <div className="flex items-center gap-3 mb-4">
@@ -199,7 +205,7 @@ function AlternativeCareerDetails() {
             </div>
           )}
 
-          {/* ✅ DYNAMIC COURSES FROM ML MODEL */}
+          {/* DYNAMIC COURSES FROM ML MODEL */}
           {missingSkills.length > 0 && (
             <div className="bg-white rounded-xl shadow-md p-6">
               <div className="flex items-center gap-3 mb-4">

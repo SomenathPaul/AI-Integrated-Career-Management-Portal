@@ -7,10 +7,7 @@ import com.careeradvice.backend.service.CareerRecommendationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestTemplate;
@@ -153,4 +150,46 @@ public class CareerController {
                     .body(ApiResponse.error("Roadmap generation failed: " + e.getMessage()));
         }
     }
+
+    @PostMapping("/resume/analyze")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> analyzeResume(@RequestBody Map<String, String> request) {
+        try {
+            String jobDescription = request.get("job_description");
+            String resumePdf = request.get("resume_pdf");
+
+            if (jobDescription == null || resumePdf == null) {
+                return ResponseEntity.badRequest()
+                        .body(ApiResponse.error("Job description and resume PDF required"));
+            }
+
+            // Forward to Flask ML service
+            Map<String, String> mlRequest = Map.of(
+                    "job_description", jobDescription,
+                    "resume_pdf", resumePdf
+            );
+
+            ResponseEntity<Map> mlResponse = restTemplate.postForEntity(
+                    mlApiUrl + "/resume/analyze",
+                    mlRequest,
+                    Map.class
+            );
+
+            Map<String, Object> responseBody = mlResponse.getBody();
+
+            if (responseBody != null && Boolean.TRUE.equals(responseBody.get("success"))) {
+                // ✅ FIX: Explicit cast to match method signature
+                @SuppressWarnings("unchecked")
+                Map<String, Object> analysisData = (Map<String, Object>) responseBody.get("data");
+                return ResponseEntity.ok(ApiResponse.success(analysisData));
+            } else {
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                        .body(ApiResponse.error("ML analysis failed"));
+            }
+
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error("Resume analysis failed: " + e.getMessage()));
+        }
+    }
+
 }

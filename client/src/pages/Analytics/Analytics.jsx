@@ -22,6 +22,7 @@ import {
   FaTrophy,
 } from "react-icons/fa";
 import CircularProgress from "../../components/CircularProgress";
+import { useSidebar } from "../../contexts/SidebarContext";
 
 // Register Chart.js components
 ChartJS.register(
@@ -38,6 +39,7 @@ ChartJS.register(
 );
 
 function Analytics() {
+  const { isOpen } = useSidebar();
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -185,7 +187,11 @@ function Analytics() {
     <div className="flex h-screen bg-gray-100">
       <Sidebar />
 
-      <div className="flex-1 overflow-y-auto p-8">
+      <div
+        className={`flex-1 overflow-y-auto p-8 transition-all duration-500 ${
+          isOpen ? "ml-64" : "ml-0"
+        }`}
+      >
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-4xl font-bold text-gray-800 mb-2">

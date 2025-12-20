@@ -93,7 +93,7 @@ const SkillAssessment = ({ embedded = false, onCompleted }) => {
         finalAnswers,
         timeTaken,
         careerName,
-        skillLevel // ✅ ADD THIS
+        skillLevel
       );
 
       if (response.success) {

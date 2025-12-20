@@ -33,7 +33,6 @@ function fileToBase64(file) {
     const reader = new FileReader();
     reader.readAsDataURL(file);
     reader.onload = () => {
-      // Remove data:application/pdf;base64, prefix
       const base64 = reader.result.split(",")[1];
       resolve(base64);
     };

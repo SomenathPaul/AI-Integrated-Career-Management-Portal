@@ -27,7 +27,7 @@ export const careerService = {
   // Get career prediction
   predictCareer: async (userData) => {
     try {
-      console.log("Raw userData:", userData); // Debug log
+      console.log("Raw userData:", userData);
 
       const requestData = {
         age: parseInt(userData.age) || 20,
@@ -59,7 +59,7 @@ export const careerService = {
         experienceYears: parseInt(userData.experienceYears) || 0,
       };
 
-      console.log("Request data being sent:", requestData); // Debug log
+      console.log("Request data being sent:", requestData);
 
       const response = await api.post("/career/predict", requestData);
       if (response.data.success) {
@@ -83,7 +83,6 @@ export const careerService = {
         current_skills: currentSkills,
       });
 
-      // ✅ FLEXIBLE PATH HANDLING:
       const skillGapData =
         response.data.data?.skill_gap_analysis ||
         response.data.data?.skillgapanalysis ||
@@ -121,9 +120,9 @@ export const careerService = {
   getSalaryPrediction: async (careerName, skillsCount, experienceYears) => {
     try {
       const response = await api.post("/career/salary", {
-        career_name: careerName, // ✅ Snake case
-        skills_count: skillsCount, // ✅ Snake case
-        experience_years: experienceYears, // ✅ Snake case
+        career_name: careerName, // Snake case
+        skills_count: skillsCount,
+        experience_years: experienceYears,
       });
       if (response.data.success) {
         return { success: true, data: response.data.data };
@@ -136,12 +135,11 @@ export const careerService = {
   },
 
   // Get career roadmap visualization
-  // ✅ FIXED:
   getRoadmap: async (careerName, currentSkills) => {
     try {
       const response = await api.post("/career/roadmap", {
-        career_name: careerName, // ✅ Snake case
-        current_skills: currentSkills, // ✅ Snake case
+        career_name: careerName, // Snake case
+        current_skills: currentSkills, //  Snake case
       });
       if (response.data.success) {
         return { success: true, data: response.data.data };

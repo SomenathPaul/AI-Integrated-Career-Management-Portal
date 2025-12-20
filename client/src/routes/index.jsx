@@ -113,7 +113,7 @@ export default function AppRoutes() {
 
       <Route path="/ml-debug" element={<MLDebug />} />
 
-      {/* ========== Placeholder Routes - Coming Soon ========== */}
+      {/* ========== Placeholder Routes ========== */}
       <Route
         path="/jobs"
         element={

@@ -72,7 +72,7 @@ export const resumeService = {
     }
   },
 
-  // Auto-generate resume
+  // Auto generate resume
   autoGenerateResume: async () => {
     try {
       const response = await api.get("/resume/auto-generate");

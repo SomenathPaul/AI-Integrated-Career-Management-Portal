@@ -59,11 +59,9 @@ function ResumeBuilder() {
 
   const handleAutoGenerate = async () => {
     try {
-      // ✅ STEP 1: Try service first
       const result = await resumeService.autoGenerateResume();
 
       if (result.success && result.data) {
-        // ✅ Populate from service data
         setResumeForm((prev) => ({
           ...prev,
           personalInfo: {
@@ -79,7 +77,7 @@ function ResumeBuilder() {
         }));
         alert("✅ Resume auto-generated from your profile!");
       } else {
-        // ✅ STEP 2: Fallback - Load from localStorage/profile
+        // Fallback - Load from localStorage/profile
         const profileData = JSON.parse(
           localStorage.getItem("userProfile") || "{}"
         );
@@ -124,7 +122,6 @@ function ResumeBuilder() {
     } catch (error) {
       console.error("Auto-generate error:", error);
 
-      // ✅ STEP 3: Ultimate fallback - Default template
       setResumeForm((prev) => ({
         ...prev,
         title: "Software Developer Resume",

@@ -12,8 +12,10 @@ import {
   FaSave,
   FaEdit,
 } from "react-icons/fa";
+import { useSidebar } from "../../contexts/SidebarContext";
 
 function ResumeBuilder() {
+  const { isOpen } = useSidebar();
   const [resumes, setResumes] = useState([]);
   const [currentResume, setCurrentResume] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -312,7 +314,11 @@ function ResumeBuilder() {
   }
 
   return (
-    <div className="flex h-screen bg-gray-100">
+    <div
+      className={`flex-1 overflow-y-auto p-8 transition-all duration-500 ${
+        isOpen ? "ml-64" : "ml-0"
+      }`}
+    >
       <Sidebar />
 
       <div className="flex-1 overflow-y-auto p-8">

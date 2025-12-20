@@ -11,8 +11,10 @@ import {
   FaGraduationCap,
   FaStar,
 } from "react-icons/fa";
+import { useSidebar } from "../../contexts/SidebarContext";
 
 function SkillsLearning() {
+  const { isOpen } = useSidebar();
   const [activeTab, setActiveTab] = useState("my-skills");
   const [skills, setSkills] = useState([]);
   const [learningResources, setLearningResources] = useState({});
@@ -297,7 +299,11 @@ function SkillsLearning() {
   }
 
   return (
-    <div className="flex h-screen bg-gray-100">
+    <div
+      className={`flex-1 overflow-y-auto p-8 transition-all duration-500 ${
+        isOpen ? "ml-64" : "ml-0"
+      }`}
+    >
       <Sidebar />
 
       <div className="flex-1 overflow-y-auto p-8">

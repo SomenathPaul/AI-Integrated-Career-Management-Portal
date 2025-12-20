@@ -12,8 +12,10 @@ import {
   FaClock,
   FaGraduationCap,
 } from "react-icons/fa";
+import { useSidebar } from "../../contexts/SidebarContext";
 
 function AICareerInsights() {
+  const { isOpen } = useSidebar();
   const [loading, setLoading] = useState(true);
   const [mlHealthy, setMlHealthy] = useState(false);
   const [careerPrediction, setCareerPrediction] = useState(null);
@@ -24,7 +26,7 @@ function AICareerInsights() {
   const [skills, setSkills] = useState([]);
   const [selectedCareer, setSelectedCareer] = useState(null);
 
-  const CACHE_VERSION = "v2.1"; // Bump this when skills change
+  const CACHE_VERSION = "v2.1";
   const CACHE_KEY = `careerPrediction_${CACHE_VERSION}`;
 
   useEffect(() => {
@@ -41,7 +43,7 @@ function AICareerInsights() {
       .join(",");
     const cachedSkillsHash = localStorage.getItem("skillsHash");
 
-    // ✅ CLEAR CACHE if skills changed
+    // CLEAR CACHE if skills changed
     if (cachedSkillsHash !== currentSkillHash) {
       console.log("🔄 Skills changed! Clearing career cache...");
       localStorage.removeItem(CACHE_KEY);
@@ -75,7 +77,7 @@ function AICareerInsights() {
       if (topCareer) {
         setSelectedCareer(topCareer.career_name);
 
-        // ✅ SAFE RECALCULATION:
+        // SAFE RECALCULATION:
         console.log(
           "🔄 Recalculating skill gap with current skills",
           currentSkillNames
@@ -88,7 +90,7 @@ function AICareerInsights() {
         if (skillGapResult.success && skillGapResult.data?.skill_gap_analysis) {
           const updatedSkillGap = skillGapResult.data.skill_gap_analysis;
           setSkillGapAnalysis(updatedSkillGap);
-          console.log("✅ Updated skill gap:", updatedSkillGap);
+          console.log(" Updated skill gap:", updatedSkillGap);
 
           const missingSkills = updatedSkillGap.missing_skills || [];
           if (missingSkills.length > 0) {
@@ -118,7 +120,7 @@ function AICareerInsights() {
     setLoading(false);
   };
 
-  // ✅ NEW: Smart course generator from ML data (ADD THIS)
+  //  Smart course generator from ML data (ADD THIS)
   const generateCoursesFromMLData = (
     coursesArray,
     missingSkills,
@@ -297,7 +299,11 @@ function AICareerInsights() {
     <div className="flex h-screen bg-gray-100">
       <Sidebar />
 
-      <div className="flex-1 overflow-y-auto p-8">
+      <div
+        className={`flex-1 overflow-y-auto p-8 transition-all duration-500 ${
+          isOpen ? "ml-64" : "ml-0"
+        }`}
+      >
         {/* Header */}
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
@@ -813,7 +819,6 @@ function AICareerInsights() {
           </div>
         )}
 
-        {/* 🎓 PERFECT 2x2 COURSES GRID - FLAT ALL COURSES */}
         {learningResources && Object.keys(learningResources).length > 0 && (
           <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
             {/* Header + Counter */}
@@ -830,7 +835,6 @@ function AICareerInsights() {
               </div>
             </div>
 
-            {/* PERFECT 2x2 GRID - FLAT ALL COURSES */}
             <div className="grid grid-cols-2 gap-4 h-[500px] overflow-y-auto p-4 bg-gradient-to-br from-blue-50/50 to-indigo-50/50 rounded-2xl">
               {Object.values(learningResources)
                 .flat()

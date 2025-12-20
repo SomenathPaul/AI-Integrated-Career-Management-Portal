@@ -12,7 +12,6 @@ export default function CustomDropdown({
   const handleSelect = (option) => {
     setIsOpen(false);
 
-    // ✅ Create synthetic event for handleChange compatibility
     if (onChange) {
       onChange({
         target: {

@@ -77,7 +77,6 @@ function PersonalDetailsForm({ nextStep, handleChange, formData }) {
           className="border p-2 rounded w-full focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-300"
         />
 
-        {/* ✅ FIXED: Add name and value props */}
         <CustomDropdown
           name="gender"
           label="Gender"

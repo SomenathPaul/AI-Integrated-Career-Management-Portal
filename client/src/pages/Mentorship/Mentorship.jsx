@@ -10,8 +10,10 @@ import {
   FaCheckCircle,
   FaMoneyBillWave,
 } from "react-icons/fa";
+import { useSidebar } from "../../contexts/SidebarContext";
 
 function Mentorship() {
+  const { isOpen } = useSidebar();
   const [activeTab, setActiveTab] = useState("find-mentors");
   const [mentors, setMentors] = useState([]);
   const [filteredMentors, setFilteredMentors] = useState([]);
@@ -156,7 +158,11 @@ function Mentorship() {
     <div className="flex h-screen bg-gray-100">
       <Sidebar />
 
-      <div className="flex-1 overflow-y-auto p-8">
+      <div
+        className={`flex-1 overflow-y-auto p-8 transition-all duration-500 ${
+          isOpen ? "ml-64" : "ml-0"
+        }`}
+      >
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-4xl font-bold text-gray-800 mb-2">

@@ -2,7 +2,6 @@ import React from "react";
 import OnClickButton from "../Button/onClickButton";
 
 function InterestsForm({ prevStep, handleSubmit, handleChange, formData }) {
-  // AI Enhancement for 'About' Section
   const modifyAbout = () => {
     const aboutTextarea = document.getElementsByName("about")[0];
     if (aboutTextarea) {
@@ -30,7 +29,6 @@ function InterestsForm({ prevStep, handleSubmit, handleChange, formData }) {
       </h2>
 
       <div className="space-y-4">
-        {/* ✅ UPDATED: Single select dropdown for primary career interest */}
         <div>
           <label className="block text-sm font-medium mb-2 text-gray-700">
             Primary Career Interest *

@@ -42,7 +42,6 @@ function EducationalDetailsForm({
           value={formData.educationLevel}
         />
 
-        {/* ✅ EXPANDED: Much more stream options */}
         <CustomDropdown
           name="stream"
           label="Current Stream/Branch"

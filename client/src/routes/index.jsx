@@ -19,6 +19,7 @@ import AICareerInsights from "../pages/AIInsights/AICareerInsights.jsx";
 import MLDebug from "../pages/Debug/MLDebug.jsx";
 import AlternativeCareerDetails from "../pages/AIInsights/AlternativeCareerDetails.jsx";
 import SkillAssessmentPage from "../pages/SkillAssessment/SkillAssessmentPage.jsx";
+import ResumeAnalyzer from "../pages/Resume/ResumeAnalyzer.jsx";
 
 export default function AppRoutes() {
   return (
@@ -154,6 +155,15 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute>
             <ComingSoonPage title="Resume Builder" />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/resume-analyzer"
+        element={
+          <ProtectedRoute>
+            <ResumeAnalyzer />
           </ProtectedRoute>
         }
       />

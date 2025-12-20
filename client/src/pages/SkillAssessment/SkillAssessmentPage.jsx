@@ -43,7 +43,7 @@ const SkillAssessmentPage = ({ locationState }) => {
 
       {/* Main content area */}
       <div className="flex-1 flex flex-col min-h-0">
-        {/* 🚀 Compact Attractive Header */}
+        {/* Header */}
         <motion.div
           initial={{ y: -20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}

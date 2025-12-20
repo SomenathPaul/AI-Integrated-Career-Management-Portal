@@ -64,7 +64,7 @@ export const assessmentService = {
     }
   },
 
-  // ✅ NEW: Get assessment history
+  // Get assessment history
   async getHistory(limit = 50) {
     try {
       const response = await axios.get(
@@ -77,7 +77,7 @@ export const assessmentService = {
     }
   },
 
-  // ✅ NEW: Get single assessment
+  // Get single assessment
   async getAssessmentById(assessmentId) {
     try {
       const response = await axios.get(
@@ -90,7 +90,7 @@ export const assessmentService = {
     }
   },
 
-  // ✅ NEW: Get career-specific analytics
+  // Get career-specific analytics
   async getCareerAnalytics(careerName) {
     try {
       const response = await axios.get(
@@ -103,7 +103,7 @@ export const assessmentService = {
     }
   },
 
-  // ✅ NEW: Get overall statistics
+  // Get overall statistics
   async getOverallStats() {
     try {
       const response = await axios.get(

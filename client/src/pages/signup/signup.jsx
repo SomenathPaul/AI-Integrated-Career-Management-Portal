@@ -11,7 +11,7 @@ import { skillService } from "../../services/skillService";
 
 function Signup() {
   const [step, setStep] = useState(0);
-  const [loading, setLoading] = useState(false); // <-- New state for loader
+  const [loading, setLoading] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -46,7 +46,7 @@ function Signup() {
         return { ...prev, domains: updatedDomains };
       });
     }
-    // ✅ NEW: Handle careerInterests as single value stored in array
+    // Handle careerInterests as single value stored in array
     else if (name === "careerInterests") {
       setFormData({ ...formData, careerInterests: [value] });
     } else {
@@ -85,7 +85,7 @@ function Signup() {
     try {
       console.log("📝 Starting registration process...");
 
-      // Step 1: Register user
+      // Register user
       const registerResult = await authService.register({
         name: formData.name,
         email: formData.email,
@@ -98,7 +98,7 @@ function Signup() {
         return;
       }
 
-      // Step 2: Update profile
+      // Update profile
       const profileResult = await profileService.updateProfile({
         fullName: formData.name,
         phone: formData.phone,
@@ -110,7 +110,7 @@ function Signup() {
 
       console.log("✅ Profile updated:", profileResult.success);
 
-      // Step 3: Add skills (keep existing code)
+      // Add skills
       if (formData.skillsHobbies) {
         const skills = formData.skillsHobbies
           .split(",")
@@ -127,7 +127,7 @@ function Signup() {
         console.log("✅ Skills added");
       }
 
-      // ✅ FIXED: Step 4 - Properly format data for ML model
+      // Properly format data for ML model
       console.log("🤖 Requesting AI career prediction...");
 
       // Transform form data to ML-compatible format
@@ -139,10 +139,10 @@ function Signup() {
         education_level: formData.educationLevel || "Bachelor's",
         stream: formData.stream || "General",
 
-        // ✅ FIX 2: Map performance → academic_percentage
+        // Map performance to academic_percentage
         academic_percentage: parseFloat(formData.performance) || 70,
 
-        // ✅ FIX 3: Convert careerInterests array → single string
+        //  Convert careerInterests array to single string
         career_interest: Array.isArray(formData.careerInterests)
           ? formData.careerInterests[0] || "General"
           : formData.careerInterests || "General",
@@ -150,12 +150,12 @@ function Signup() {
         learning_style: formData.learningStyle || "Visual",
         future_goal: formData.futureGoal || "Career Growth",
 
-        // ✅ FIX 4: Convert domains array → single string
+        // Convert domains array to single string
         tech_domain: Array.isArray(formData.domains)
           ? formData.domains.join(", ") || "General"
           : formData.domains || "General",
 
-        // ✅ FIX 5: Convert skillsHobbies string → array
+        //  Convert skillsHobbies string to array
         current_skills: formData.skillsHobbies
           ? formData.skillsHobbies
               .split(",")
@@ -163,7 +163,7 @@ function Signup() {
               .filter((s) => s.length > 0)
           : [],
 
-        // ✅ FIX 6: Add missing experience_years
+        // Add missing experience_years
         experience_years: 0, // Default for new users
       };
 
@@ -191,7 +191,7 @@ function Signup() {
         );
       }
 
-      // Step 5: Redirect to dashboard
+      // Redirect to dashboard
       console.log("✅ Registration complete! Redirecting...");
       setTimeout(() => {
         window.location.href = "/dashboard";

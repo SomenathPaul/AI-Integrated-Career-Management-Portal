@@ -218,7 +218,6 @@ const ResumeAnalyzer = () => {
           {analysis && (
             <div className="mt-12 space-y-6 animate-fade-in">
               {/* Match Score Card */}
-              {/* Match Score Card */}
               <div
                 className={`bg-gradient-to-r ${getMatchColor(
                   analysis.match_percentage
@@ -237,7 +236,7 @@ const ResumeAnalyzer = () => {
                       )}
                   </div>
 
-                  {/* ✅ FIXED RECOMMENDATION BADGE */}
+                  {/* RECOMMENDATION BADGE */}
                   <div
                     className={`px-6 py-3 rounded-xl border-2 font-bold text-lg ${getRecommendationStyle(
                       analysis.recommendation,
@@ -418,7 +417,7 @@ const ResumeAnalyzer = () => {
                         </div>
                       )}
 
-                    {/* Interview Recommendation Summary - FULLY DYNAMIC */}
+                    {/* Interview Recommendation Summary  */}
                     <div
                       className={`p-6 rounded-xl shadow-sm ${
                         analysis.match_percentage >= 70
@@ -443,7 +442,6 @@ const ResumeAnalyzer = () => {
                         {analysis.reasoning}
                       </p>
 
-                      {/* Dynamic Next Steps based on score */}
                       {analysis.match_percentage >= 70 && (
                         <div className="mt-4 p-4 bg-white rounded-lg border border-green-200">
                           <p className="text-sm text-green-800">

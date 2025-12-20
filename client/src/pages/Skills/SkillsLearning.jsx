@@ -69,7 +69,6 @@ function SkillsLearning() {
 
           setSelectedCareer(topCareer.career_name);
 
-          // ✅ NOW USE VARIABLES - NO MORE ReferenceError
           setSkillGap({
             completion_percentage:
               topCareer.skill_gap_analysis?.completion_percentage || 0,
@@ -90,11 +89,11 @@ function SkillsLearning() {
           console.log("🎓 ML Courses Array:", mlCoursesArray);
           console.log("🔧 ML Missing Skills:", missingSkills);
 
-          // ✅ PRIORITY 1: Use ML recommended_courses if populated
+          // Use ML recommended_courses if populated
           if (Object.keys(mlCoursesRaw).length > 0) {
             setLearningResources(mlCoursesRaw);
           }
-          // ✅ PRIORITY 2: Generate from ML data
+          // Generate from ML data
           else if (mlCoursesArray.length > 0 || missingSkills.length > 0) {
             const generatedCourses = generateCoursesFromMLData(
               mlCoursesArray,
@@ -114,7 +113,7 @@ function SkillsLearning() {
     }
   };
 
-  // ✅ NEW: Same course generator as AICareerInsights
+  // course generator
   const generateCoursesFromMLData = (
     coursesArray,
     missingSkills,
@@ -132,7 +131,7 @@ function SkillsLearning() {
             platform: "Coursera",
             duration: "3-6 months",
             level: "Beginner-Intermediate",
-            link: `https://www.coursera.org/search?query=${searchQuery}`, // ✅ Fixed
+            link: `https://www.coursera.org/search?query=${searchQuery}`,
           },
         ];
       });
@@ -151,7 +150,7 @@ function SkillsLearning() {
               platform: "Udemy",
               duration: "1-2 months",
               level: "Beginner",
-              link: `https://www.udemy.com/courses/search/?q=${searchQuery}`, // ✅ Fixed
+              link: `https://www.udemy.com/courses/search/?q=${searchQuery}`,
             },
           ];
         }
@@ -174,7 +173,7 @@ function SkillsLearning() {
     }
 
     try {
-      // ✅ COMPLETE: Add the skill
+      // Add the skill
       const result = await skillService.addSkill(skillForm);
 
       if (result.success) {
@@ -187,7 +186,7 @@ function SkillsLearning() {
         setShowSkillModal(false);
         alert("Skill added successfully!");
 
-        // ✅ Refresh analysis after adding skill
+        // Refresh analysis after adding skill
         setTimeout(() => refreshSkillGap(), 500);
       } else {
         alert(result.error || "Failed to add skill");
@@ -206,7 +205,7 @@ function SkillsLearning() {
           setSkills(skills.filter((skill) => skill.id !== skillId));
           alert("Skill deleted successfully!");
 
-          // ✅ Refresh analysis after deleting skill
+          // Refresh analysis after deleting skill
           setTimeout(() => refreshSkillGap(), 500);
         } else {
           alert(result.error || "Failed to delete skill");
@@ -236,7 +235,7 @@ function SkillsLearning() {
           console.log("🎓 Refresh: ML Courses:", mlCoursesArray);
           console.log("🔧 Refresh: ML Missing Skills:", missingSkills);
 
-          // ✅ Generate COMPLETE skill gap from ML data
+          // Generate COMPLETE skill gap from ML data
           const mlSkillGap = {
             completion_percentage:
               topCareer.skill_gap_analysis?.completion_percentage || 0,
@@ -255,11 +254,11 @@ function SkillsLearning() {
 
           setSkillGap(mlSkillGap);
           console.log("✅ ML-powered Skill Gap:", mlSkillGap);
-          return; // Skip API call - ML data is better
+          return;
         }
       }
 
-      // ✅ FALLBACK: API call only if no ML data
+      // FALLBACK: API call only if no ML data
       const skillGapResult = await careerService.getSkillGapAnalysis(
         selectedCareer,
         currentSkills
@@ -439,8 +438,7 @@ function SkillsLearning() {
           </div>
         )}
 
-        {/* Skill Gap Tab - PERFECT 2x2 GRID */}
-        {/* Skill Gap Tab - ELEGANT INTERACTIVE DESIGN */}
+        {/* Skill Gap Tab */}
         {activeTab === "skill-gap" && (
           <div className="space-y-8">
             {/* HEADER WITH PROGRESS */}
@@ -658,7 +656,6 @@ function SkillsLearning() {
         )}
 
         {/* Courses Tab */}
-        {/* Courses Tab */}
         {activeTab === "courses" && (
           <div>
             <h2 className="text-2xl font-bold text-gray-800 mb-6">
@@ -694,7 +691,6 @@ function SkillsLearning() {
                   </div>
                 </div>
 
-                {/* ✅ FIXED 2x2 GRID - WORKING LINKS */}
                 <div className="grid grid-cols-2 gap-4 h-[500px] overflow-y-auto p-4 bg-gradient-to-br from-blue-50/50 to-indigo-50/50 rounded-2xl">
                   {Object.values(learningResources)
                     .flat()
@@ -703,7 +699,7 @@ function SkillsLearning() {
                         key={idx}
                         href={course.link}
                         target="_blank"
-                        rel="noopener noreferrer" // ✅ Security + popup fix [web:15]
+                        rel="noopener noreferrer"
                         className="group bg-white border-2 border-gray-100 rounded-xl p-4 hover:shadow-xl hover:border-purple-400 hover:scale-[1.02] transition-all h-[240px] flex flex-col justify-between shadow-sm no-underline block"
                       >
                         {/* Course Header */}
